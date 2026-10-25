@@ -1,0 +1,6 @@
+# The app folder sits inside the main domain's public_html, so block direct web
+# access to it. The subdomain serves public/, whose own .htaccess takes over there.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [R=404,L]
+</IfModule>
