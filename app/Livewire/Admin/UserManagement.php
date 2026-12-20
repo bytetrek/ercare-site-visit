@@ -19,11 +19,6 @@ use Livewire\Component;
 #[Title('Users')]
 class UserManagement extends Component
 {
-    /**
-     * Whether the "Add user" form is open.
-     */
-    public bool $adding = false;
-
     public string $newName = '';
 
     public string $newEmail = '';
@@ -69,7 +64,10 @@ class UserManagement extends Component
 
         Flux::toast(variant: 'success', text: __(':email can now sign in with Google.', ['email' => $validated['newEmail']]));
 
-        $this->reset('adding', 'newName', 'newEmail', 'newRole');
+        $this->reset('newName', 'newEmail', 'newRole');
+
+        // Tells the page (Alpine) to close the "Add user" form.
+        $this->dispatch('user-added');
     }
 
     /**

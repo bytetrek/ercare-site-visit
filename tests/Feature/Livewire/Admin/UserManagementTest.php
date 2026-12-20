@@ -57,7 +57,7 @@ test('admins can add a user, and the email is lower-cased', function () {
         ->set('newRole', 'regional_director')
         ->call('addUser')
         ->assertHasNoErrors()
-        ->assertSet('adding', false)
+        ->assertDispatched('user-added')
         ->assertSet('newEmail', '');
 
     $this->assertDatabaseHas('users', [
@@ -75,7 +75,8 @@ test('adding a user requires a name, an email and a valid role', function () {
         ->test(UserManagement::class)
         ->set('newRole', 'owner')
         ->call('addUser')
-        ->assertHasErrors(['newName' => 'required', 'newEmail' => 'required', 'newRole']);
+        ->assertHasErrors(['newName' => 'required', 'newEmail' => 'required', 'newRole'])
+        ->assertNotDispatched('user-added');
 });
 
 test('adding an email that is already on the list is rejected', function () {

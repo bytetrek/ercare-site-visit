@@ -1,4 +1,8 @@
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
+<div
+    class="mx-auto flex w-full max-w-6xl flex-col gap-5"
+    x-data="{ adding: false }"
+    @user-added.window="adding = false"
+>
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('Approved users') }}</flux:heading>
@@ -7,16 +11,17 @@
             </flux:text>
         </div>
 
-        <flux:button variant="primary" icon="plus" wire:click="$toggle('adding')">
+        <flux:button variant="primary" icon="plus" @click="adding = !adding">
             {{ __('Add user') }}
         </flux:button>
     </div>
 
-    @if ($adding)
-        <form
-            wire:submit="addUser"
-            class="grid gap-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-5 sm:grid-cols-[1fr_1.3fr_1fr_auto] sm:items-start dark:border-brand-800 dark:bg-brand-900/20"
-        >
+    <form
+        x-show="adding"
+        x-cloak
+        wire:submit="addUser"
+        class="grid gap-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-5 sm:grid-cols-[1fr_1.3fr_1fr_auto] sm:items-start dark:border-brand-800 dark:bg-brand-900/20"
+    >
             <flux:input wire:model="newName" :label="__('Full name')" :placeholder="__('e.g. Sam Rivera')" required autofocus />
 
             <flux:input wire:model="newEmail" type="email" :label="__('Google email')" placeholder="name@ercare24.com" required />
@@ -33,7 +38,6 @@
                 </flux:button>
             </div>
         </form>
-    @endif
 
     <div class="rounded-2xl border border-ink-200/80 bg-white px-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
         <flux:table class="min-w-[720px]">

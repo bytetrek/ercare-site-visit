@@ -40,7 +40,7 @@ class LocationPermissions extends Component
     }
 
     /**
-     * Click on "Inspect". Turning inspect on also turns view on.
+     * Click on "Inspect". Turning inspect on also turns view on (setFacilityAccess does that).
      */
     public function toggleInspect(int $userId, int $locationId): void
     {
@@ -51,10 +51,6 @@ class LocationPermissions extends Component
 
         $canView = $manager->canView($location);
         $canInspect = ! $manager->canInspect($location);
-
-        if ($canInspect) {
-            $canView = true;
-        }
 
         $manager->setFacilityAccess($location, $canView, $canInspect);
 
