@@ -207,6 +207,14 @@ class UserManagement extends Component
         return implode(', ', $names);
     }
 
+    /**
+     * The skeleton shown while the page loads its data.
+     */
+    public function placeholder(): View
+    {
+        return view('livewire.admin.table-skeleton');
+    }
+
     public function render(): View
     {
         $allUsers = User::with('locations')->orderBy('name')->get();

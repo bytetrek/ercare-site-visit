@@ -73,6 +73,14 @@ class LocationPermissions extends Component
         Flux::toast(text: $text);
     }
 
+    /**
+     * The skeleton shown while the page loads its data.
+     */
+    public function placeholder(): View
+    {
+        return view('livewire.admin.table-skeleton');
+    }
+
     public function render(): View
     {
         $locations = Location::where('is_active', true)->orderBy('name')->get();

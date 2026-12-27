@@ -1,5 +1,5 @@
 <div
-    class="mx-auto flex w-full max-w-6xl flex-col gap-5"
+    class="flex flex-col gap-4"
     x-data="{ adding: false }"
     @user-added.window="adding = false"
 >
@@ -20,7 +20,7 @@
         x-show="adding"
         x-cloak
         wire:submit="addUser"
-        class="grid gap-3 rounded-2xl border border-brand-200 bg-brand-50/50 p-5 sm:grid-cols-[1fr_1.3fr_1fr_auto] sm:items-start dark:border-brand-800 dark:bg-brand-900/20"
+        class="grid max-w-4xl gap-3 rounded-lg border border-brand-200 bg-brand-50/50 p-4 sm:grid-cols-[1fr_1.3fr_1fr_auto] sm:items-start dark:border-brand-800 dark:bg-brand-900/20"
     >
             <flux:input wire:model="newName" :label="__('Full name')" :placeholder="__('e.g. Sam Rivera')" required autofocus />
 
@@ -39,8 +39,8 @@
             </div>
         </form>
 
-    <div class="rounded-2xl border border-ink-200/80 bg-white px-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-        <flux:table class="min-w-[720px]">
+    <div class="rounded-lg border border-ink-200 bg-white px-4 dark:border-zinc-700 dark:bg-zinc-900">
+        <flux:table class="[&_td]:py-2 [&_th]:py-2">
             <flux:table.columns>
                 <flux:table.column>{{ __('User') }}</flux:table.column>
                 <flux:table.column>{{ __('Role') }}</flux:table.column>
@@ -57,8 +57,8 @@
 
                     <flux:table.row :key="$user->id">
                         <flux:table.cell>
-                            <div @class(['flex items-center gap-3', 'opacity-60' => ! $user->is_active])>
-                                <flux:avatar circle size="sm" :name="$user->name" :initials="$user->initials()" color="auto" :color:seed="$user->id" />
+                            <div @class(['flex items-center gap-2.5', 'opacity-60' => ! $user->is_active])>
+                                <flux:avatar circle size="xs" :name="$user->name" :initials="$user->initials()" color="auto" :color:seed="$user->id" />
 
                                 <div class="min-w-0">
                                     <div class="font-semibold text-ink-900 dark:text-white">
@@ -74,8 +74,8 @@
 
                         <flux:table.cell>
                             <flux:select
-                                size="sm"
-                                class="w-auto!"
+                                size="xs"
+                                class="w-auto! data-loading:opacity-50"
                                 wire:change="changeRole({{ $user->id }}, $event.target.value)"
                                 :disabled="$isMe"
                                 :aria-label="__('Role for :name', ['name' => $user->name])"
@@ -101,10 +101,11 @@
                         </flux:table.cell>
 
                         <flux:table.cell>
-                            <div class="flex items-center gap-2.5">
+                            <div class="flex items-center gap-2">
                                 <flux:switch
                                     :checked="$user->is_active"
                                     wire:change="toggleActive({{ $user->id }})"
+                                    class="data-loading:opacity-50"
                                     :disabled="$isMe"
                                     :aria-label="__('Access for :name', ['name' => $user->name])"
                                 />
@@ -119,7 +120,7 @@
                         </flux:table.cell>
 
                         <flux:table.cell align="end">
-                            <flux:button size="sm" variant="ghost" icon="pencil-square" wire:click="editUser({{ $user->id }})">
+                            <flux:button size="xs" variant="ghost" icon="pencil-square" wire:click="editUser({{ $user->id }})">
                                 {{ __('Edit') }}
                             </flux:button>
                         </flux:table.cell>

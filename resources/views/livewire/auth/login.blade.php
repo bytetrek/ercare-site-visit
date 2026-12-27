@@ -4,61 +4,15 @@
         @include('partials.head', ['title' => __('Sign in')])
     </head>
     <body class="min-h-screen bg-ink-50 text-ink-900 antialiased dark:bg-ink-950 dark:text-white">
-        <div class="min-h-screen lg:grid lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
+        <main class="flex min-h-screen items-center justify-center px-4 py-10">
+            <div class="w-full max-w-sm">
+                {{-- The teal top edge is the only accent on the page --}}
+                <div class="rounded-lg border border-t-2 border-ink-200 border-t-brand-600 bg-white p-6 sm:p-8 dark:border-ink-800 dark:border-t-brand-500 dark:bg-ink-900">
+                    <img src="/images/signaturecare-logo.png" alt="SignatureCare Emergency Center" class="w-44 dark:hidden" />
+                    <img src="/images/signaturecare-logo-white.png" alt="SignatureCare Emergency Center" class="hidden w-44 dark:block" />
 
-            {{-- Brand panel --}}
-            <section class="relative overflow-hidden bg-ink-900 px-6 py-8 text-white sm:px-10 lg:flex lg:flex-col lg:py-12">
-                <div class="pointer-events-none absolute -top-24 -right-24 size-80 rounded-full bg-brand-500/20 blur-3xl"></div>
-                <div class="pointer-events-none absolute -bottom-32 -left-16 size-80 rounded-full bg-rose-500/10 blur-3xl"></div>
-
-                <div class="relative flex items-center gap-3">
-                    <span class="grid size-10 place-items-center rounded-xl bg-rose-600 text-white shadow-sm">
-                        <svg viewBox="0 0 24 24" class="size-6" fill="currentColor" aria-hidden="true">
-                            <path d="M9.5 3h5v6.5H21v5h-6.5V21h-5v-6.5H3v-5h6.5z" />
-                        </svg>
-                    </span>
-                    <span class="leading-tight">
-                        <span class="block font-bold">ERCare24</span>
-                        <span class="block text-xs text-ink-300">{{ __('Site Visit Portal') }}</span>
-                    </span>
-                </div>
-
-                <div class="relative mt-8 lg:mt-auto">
-                    <p class="text-xs font-semibold tracking-[0.16em] text-brand-300 uppercase">ERCare24 · {{ __('Site Visit Portal') }}</p>
-                    <h1 class="mt-3 max-w-md text-3xl leading-tight font-extrabold tracking-tight text-balance sm:text-4xl">
-                        {{ __('Monthly facility inspections, done on-site and followed through to resolution.') }}
-                    </h1>
-
-                    <ul class="mt-8 hidden max-w-md flex-col gap-4 text-sm text-ink-200 sm:flex">
-                        <li class="flex gap-3">
-                            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-brand-300">
-                                <flux:icon.clipboard-document-check variant="micro" class="size-3.5" />
-                            </span>
-                            <span><b class="font-semibold text-white">{{ __('7 sections, one checklist.') }}</b> {{ __('The same checklist as the current Word form, filled in on a phone or tablet.') }}</span>
-                        </li>
-                        <li class="flex gap-3">
-                            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-rose-300">
-                                <flux:icon.exclamation-triangle variant="micro" class="size-3.5" />
-                            </span>
-                            <span><b class="font-semibold text-white">{{ __('Every "No" becomes an issue') }}</b> {{ __('that stays open until someone resolves it.') }}</span>
-                        </li>
-                        <li class="flex gap-3">
-                            <span class="mt-0.5 grid size-6 shrink-0 place-items-center rounded-full bg-white/10 text-amber-300">
-                                <flux:icon.envelope variant="micro" class="size-3.5" />
-                            </span>
-                            <span><b class="font-semibold text-white">{{ __('Email on submit') }}</b> {{ __('to the facility manager and regional director.') }}</span>
-                        </li>
-                    </ul>
-                </div>
-
-                <p class="relative mt-10 hidden text-xs text-ink-400 lg:block">sitevisits.ercare24.com</p>
-            </section>
-
-            {{-- Sign in --}}
-            <section class="flex items-start justify-center px-4 py-10 sm:px-8 lg:items-center">
-                <div class="w-full max-w-lg">
-                    <flux:heading size="xl" level="2">{{ __('Sign in') }}</flux:heading>
-                    <flux:text class="mt-1.5">{{ __('Use your ERCare24 Google account. Only emails approved by an admin can sign in.') }}</flux:text>
+                    <h1 class="mt-8 text-2xl font-extrabold tracking-tight">{{ __('Site Visit Portal') }}</h1>
+                    <p class="mt-1.5 text-sm text-ink-500 dark:text-ink-300">{{ __('Sign in with your approved Google account.') }}</p>
 
                     @error('google')
                         <flux:callout variant="danger" icon="lock-closed" class="mt-6" :heading="$message" />
@@ -75,8 +29,8 @@
                         {{ __('Sign in with Google') }}
                     </flux:button>
                 </div>
-            </section>
-        </div>
+            </div>
+        </main>
 
         @fluxScripts
     </body>

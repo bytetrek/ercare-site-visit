@@ -6,6 +6,9 @@ use App\Models\User;
 use Livewire\Livewire;
 
 test('admins can open the facilities page', function () {
+    // Load the page itself, not its loading skeleton.
+    Livewire::withoutLazyLoading();
+
     $admin = User::factory()->admin()->create();
     Location::factory()->nameToBeConfirmed()->create(['name' => 'Midland']);
 

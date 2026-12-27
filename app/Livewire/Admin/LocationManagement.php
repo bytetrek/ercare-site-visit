@@ -132,6 +132,14 @@ class LocationManagement extends Component
         }
     }
 
+    /**
+     * The skeleton shown while the page loads its data.
+     */
+    public function placeholder(): View
+    {
+        return view('livewire.admin.table-skeleton');
+    }
+
     public function render(): View
     {
         // "Managers" = active facility managers who can inspect the facility.

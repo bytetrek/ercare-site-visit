@@ -6,6 +6,9 @@ use App\Models\User;
 use Livewire\Livewire;
 
 test('admins can open the facility access page', function () {
+    // Load the page itself, not its loading skeleton.
+    Livewire::withoutLazyLoading();
+
     $admin = User::factory()->admin()->create();
     User::factory()->regionalDirector()->create(['name' => 'Rita Director']);
     User::factory()->create(['name' => 'Maria Gonzalez']);

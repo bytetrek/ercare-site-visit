@@ -1,21 +1,20 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
         @include('partials.head')
     </head>
     <body class="min-h-screen bg-white dark:bg-zinc-800">
-        <flux:sidebar sticky collapsible="mobile" class="border-e border-zinc-200 bg-zinc-50 dark:border-zinc-700 dark:bg-zinc-900">
+        {{-- lg:transition-[width] makes the sidebar slide when it collapses or opens on desktop --}}
+        <flux:sidebar sticky collapsible class="overflow-x-hidden border-e border-zinc-200 bg-zinc-50 lg:transition-[width] lg:duration-200 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
-                <x-app-logo :sidebar="true" href="{{ route('dashboard') }}" wire:navigate />
-                <flux:sidebar.collapse class="lg:hidden" />
+                <x-app-logo href="{{ route('dashboard') }}" wire:navigate />
+                <flux:sidebar.collapse />
             </flux:sidebar.header>
 
             <flux:sidebar.nav>
-                <flux:sidebar.group :heading="__('Platform')" class="grid">
-                    <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
-                        {{ __('Dashboard') }}
-                    </flux:sidebar.item>
-                </flux:sidebar.group>
+                <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
+                    {{ __('Dashboard') }}
+                </flux:sidebar.item>
 
                 @can('manage-users')
                     <flux:sidebar.group :heading="__('Administration')" class="grid">
@@ -28,30 +27,60 @@
                         <flux:sidebar.item icon="lock-closed" :href="route('admin.access')" :current="request()->routeIs('admin.access')" wire:navigate>
                             {{ __('Facility access') }}
                         </flux:sidebar.item>
+                        <flux:sidebar.item icon="clipboard-document-check" :href="route('admin.checklist')" :current="request()->routeIs('admin.checklist')" wire:navigate>
+                            {{ __('Checklist') }}
+                        </flux:sidebar.item>
                     </flux:sidebar.group>
                 @endcan
             </flux:sidebar.nav>
 
             <flux:spacer />
 
-            <flux:sidebar.nav>
-                <flux:sidebar.item icon="folder-git-2" href="https://github.com/laravel/livewire-starter-kit" target="_blank">
-                    {{ __('Repository') }}
-                </flux:sidebar.item>
-
-                <flux:sidebar.item icon="book-open-text" href="https://laravel.com/docs/starter-kits#livewire" target="_blank">
-                    {{ __('Documentation') }}
-                </flux:sidebar.item>
-            </flux:sidebar.nav>
+            {{-- Footer tools. The notification bell and the "Live" badge go in this row later. --}}
+            <div class="flex items-center gap-1 in-data-flux-sidebar-collapsed-desktop:flex-col">
+                <flux:button
+                    x-data
+                    x-on:click="$flux.dark = ! $flux.dark"
+                    variant="subtle"
+                    size="sm"
+                    square
+                    :aria-label="__('Switch between light and dark mode')"
+                >
+                    {{-- Both icons sit in the same spot; one rotates and shrinks away while the other comes in --}}
+                    <span class="grid place-items-center">
+                        <flux:icon.moon variant="mini" class="col-start-1 row-start-1 transition duration-300 dark:-rotate-90 dark:scale-0" />
+                        <flux:icon.sun variant="mini" class="col-start-1 row-start-1 rotate-90 scale-0 transition duration-300 dark:rotate-0 dark:scale-100" />
+                    </span>
+                </flux:button>
+            </div>
 
             <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
         </flux:sidebar>
 
-        <!-- Mobile User Menu -->
-        <flux:header class="lg:hidden">
-            <flux:sidebar.toggle class="lg:hidden" icon="bars-2" inset="left" />
+        <!-- Mobile header -->
+        <flux:header class="border-b border-zinc-200 px-4! lg:hidden dark:border-zinc-700">
+            <flux:sidebar.toggle icon="bars-2" inset="left" />
+
+            <img src="/images/signaturecare-mark.png" alt="SignatureCare" class="ms-2 size-6" />
 
             <flux:spacer />
+
+            {{-- The notification bell and the "Live" badge go here later, before the theme button. --}}
+            <flux:button
+                x-data
+                x-on:click="$flux.dark = ! $flux.dark"
+                variant="subtle"
+                size="sm"
+                square
+                class="me-2"
+                :aria-label="__('Switch between light and dark mode')"
+            >
+                {{-- Both icons sit in the same spot; one rotates and shrinks away while the other comes in --}}
+                <span class="grid place-items-center">
+                    <flux:icon.moon variant="mini" class="col-start-1 row-start-1 transition duration-300 dark:-rotate-90 dark:scale-0" />
+                    <flux:icon.sun variant="mini" class="col-start-1 row-start-1 rotate-90 scale-0 transition duration-300 dark:rotate-0 dark:scale-100" />
+                </span>
+            </flux:button>
 
             <flux:dropdown position="top" align="end">
                 <flux:profile

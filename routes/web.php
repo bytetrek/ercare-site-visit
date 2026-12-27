@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Livewire\Admin\ChecklistManagement;
 use App\Livewire\Admin\LocationManagement;
 use App\Livewire\Admin\LocationPermissions;
 use App\Livewire\Admin\UserManagement;
@@ -22,9 +23,12 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Administration pages, for admins only.
 Route::middleware(['auth', 'verified', 'can:manage-users'])->prefix('admin')->name('admin.')->group(function () {
-    Route::livewire('users', UserManagement::class)->name('users');
-    Route::livewire('facilities', LocationManagement::class)->name('facilities');
-    Route::livewire('facility-access', LocationPermissions::class)->name('access');
+    // defer(): the page opens at once with its skeleton (the component's
+    // placeholder() view), then loads the data right after.
+    Route::livewire('users', UserManagement::class)->name('users')->defer();
+    Route::livewire('facilities', LocationManagement::class)->name('facilities')->defer();
+    Route::livewire('facility-access', LocationPermissions::class)->name('access')->defer();
+    Route::livewire('checklist', ChecklistManagement::class)->name('checklist')->defer();
 });
 
 require __DIR__.'/settings.php';

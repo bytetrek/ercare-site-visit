@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-7xl flex-col gap-5">
+<div class="flex flex-col gap-4">
     <div>
         <flux:heading size="xl" level="1">{{ __('Who can see and inspect each facility') }}</flux:heading>
         <flux:text class="mt-1 max-w-3xl">
@@ -24,7 +24,7 @@
     </div>
 
     @if ($locations->isEmpty())
-        <div class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-ink-200 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-ink-200 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <flux:icon.building-office-2 class="size-8 text-ink-300" />
             <flux:heading>{{ __('No active facilities') }}</flux:heading>
             <flux:text>
@@ -33,12 +33,12 @@
             </flux:text>
         </div>
     @else
-        <div class="rounded-2xl border border-ink-200/80 bg-white px-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
-            <flux:table>
+        <div class="rounded-lg border border-ink-200 bg-white px-4 dark:border-zinc-700 dark:bg-zinc-900">
+            <flux:table class="[&_td]:py-2 [&_th]:py-2">
                 <flux:table.columns>
-                    <flux:table.column sticky class="min-w-48 bg-white dark:bg-zinc-900">{{ __('User') }}</flux:table.column>
+                    <flux:table.column sticky class="bg-white dark:bg-zinc-900">{{ __('User') }}</flux:table.column>
                     @foreach ($locations as $location)
-                        <flux:table.column align="center" class="min-w-30">
+                        <flux:table.column align="center">
                             <div class="flex flex-col items-center">
                                 <span>{{ $location->name }}</span>
                                 @if ($location->name_to_be_confirmed)
@@ -66,7 +66,7 @@
                         <flux:table.row :key="'manager-'.$manager->id">
                             <flux:table.cell sticky class="bg-white dark:bg-zinc-900">
                                 <div class="flex items-center gap-2.5">
-                                    <flux:avatar circle size="sm" :name="$manager->name" :initials="$manager->initials()" color="auto" :color:seed="$manager->id" />
+                                    <flux:avatar circle size="xs" :name="$manager->name" :initials="$manager->initials()" color="auto" :color:seed="$manager->id" />
                                     <div class="min-w-0">
                                         <div class="truncate font-semibold text-ink-900 dark:text-white">{{ $manager->name }}</div>
                                         <div class="truncate text-xs text-ink-500 dark:text-zinc-400">{{ $manager->email }}</div>

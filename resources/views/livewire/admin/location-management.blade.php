@@ -1,4 +1,4 @@
-<div class="mx-auto flex w-full max-w-6xl flex-col gap-5">
+<div class="flex flex-col gap-4">
     <div class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <flux:heading size="xl" level="1">{{ __('SignatureCare facilities') }}</flux:heading>
@@ -13,65 +13,65 @@
     </div>
 
     @if ($locations->isEmpty())
-        <div class="flex flex-col items-center gap-2 rounded-2xl border border-dashed border-ink-200 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
+        <div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-ink-200 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <flux:icon.building-office-2 class="size-8 text-ink-300" />
             <flux:heading>{{ __('No facilities yet') }}</flux:heading>
             <flux:text>{{ __('Add your first SignatureCare facility to start inspecting it.') }}</flux:text>
         </div>
     @else
-        <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            @foreach ($locations as $location)
-                <div
-                    wire:key="location-{{ $location->id }}"
-                    @class([
-                        'flex flex-col rounded-2xl border border-ink-200/80 bg-white p-5 shadow-sm dark:border-zinc-700 dark:bg-zinc-900',
-                        'opacity-70' => ! $location->is_active,
-                    ])
-                >
-                    <div class="flex items-start gap-3">
-                        <span @class([
-                            'grid size-10 shrink-0 place-items-center rounded-xl',
-                            'bg-brand-50 text-brand-700 dark:bg-brand-900/40 dark:text-brand-300' => $location->is_active,
-                            'bg-ink-100 text-ink-400 dark:bg-zinc-800' => ! $location->is_active,
-                        ])>
-                            <flux:icon.building-office-2 class="size-5" />
-                        </span>
+        <div class="rounded-lg border border-ink-200 bg-white px-4 dark:border-zinc-700 dark:bg-zinc-900">
+            <flux:table class="[&_td]:py-2 [&_th]:py-2">
+                <flux:table.columns>
+                    <flux:table.column>{{ __('Facility') }}</flux:table.column>
+                    <flux:table.column>{{ __('City') }}</flux:table.column>
+                    <flux:table.column>{{ __('Status') }}</flux:table.column>
+                    <flux:table.column align="end">{{ __('Managers') }}</flux:table.column>
+                    <flux:table.column><span class="sr-only">{{ __('Actions') }}</span></flux:table.column>
+                </flux:table.columns>
 
-                        <div class="min-w-0 flex-1">
-                            <div class="font-bold text-ink-900 dark:text-white">{{ $location->name }}</div>
-                            <div class="truncate text-xs text-ink-500 dark:text-zinc-400">
+                <flux:table.rows>
+                    @foreach ($locations as $location)
+                        <flux:table.row :key="$location->id">
+                            <flux:table.cell>
+                                <div @class(['flex items-center gap-2', 'opacity-60' => ! $location->is_active])>
+                                    <span class="font-semibold text-ink-900 dark:text-white">{{ $location->name }}</span>
+
+                                    @if ($location->name_to_be_confirmed)
+                                        <flux:badge size="sm" color="amber">{{ __('Name to be confirmed') }}</flux:badge>
+                                    @endif
+                                </div>
+                            </flux:table.cell>
+
+                            <flux:table.cell>
                                 {{ collect([$location->city, $location->state])->filter()->implode(', ') }}
-                            </div>
-                        </div>
-                    </div>
+                            </flux:table.cell>
 
-                    <div class="mt-3 flex flex-wrap gap-1.5">
-                        @if ($location->name_to_be_confirmed)
-                            <flux:badge size="sm" color="amber" rounded>{{ __('Name to be confirmed') }}</flux:badge>
-                        @endif
+                            <flux:table.cell>
+                                @if ($location->is_active)
+                                    <flux:badge size="sm" color="emerald">{{ __('Active') }}</flux:badge>
+                                @else
+                                    <flux:badge size="sm" color="zinc">{{ __('Inactive') }}</flux:badge>
+                                @endif
+                            </flux:table.cell>
 
-                        @if ($location->is_active)
-                            <flux:badge size="sm" color="emerald" rounded>{{ __('Active') }}</flux:badge>
-                        @else
-                            <flux:badge size="sm" color="zinc" rounded>{{ __('Inactive') }}</flux:badge>
-                        @endif
-                    </div>
+                            <flux:table.cell align="end" class="tabular-nums">
+                                {{ $location->managers_count }}
+                            </flux:table.cell>
 
-                    <dl class="mt-4 border-t border-ink-100 pt-3 text-xs dark:border-zinc-700">
-                        <dt class="text-ink-500 dark:text-zinc-400">{{ __('Managers') }}</dt>
-                        <dd class="font-bold tabular-nums text-ink-900 dark:text-white">{{ $location->managers_count }}</dd>
-                    </dl>
-
-                    <div class="mt-4 flex gap-2">
-                        <flux:button size="sm" class="flex-1" wire:click="editFacility({{ $location->id }})">
-                            {{ __('Edit') }}
-                        </flux:button>
-                        <flux:button size="sm" class="flex-1" wire:click="toggleActive({{ $location->id }})">
-                            {{ $location->is_active ? __('Deactivate') : __('Activate') }}
-                        </flux:button>
-                    </div>
-                </div>
-            @endforeach
+                            <flux:table.cell align="end">
+                                <div class="flex justify-end gap-1">
+                                    <flux:button size="xs" variant="ghost" icon="pencil-square" wire:click="editFacility({{ $location->id }})">
+                                        {{ __('Edit') }}
+                                    </flux:button>
+                                    <flux:button size="xs" variant="ghost" wire:click="toggleActive({{ $location->id }})">
+                                        {{ $location->is_active ? __('Deactivate') : __('Activate') }}
+                                    </flux:button>
+                                </div>
+                            </flux:table.cell>
+                        </flux:table.row>
+                    @endforeach
+                </flux:table.rows>
+            </flux:table>
         </div>
     @endif
 

@@ -24,6 +24,9 @@ test('admin pages redirect guests to the login page', function () {
 });
 
 test('admins can open the users page', function () {
+    // Load the page itself, not its loading skeleton.
+    Livewire::withoutLazyLoading();
+
     $admin = User::factory()->admin()->create();
     $manager = User::factory()->create(['name' => 'Maria Gonzalez']);
 
