@@ -12,7 +12,6 @@ use Illuminate\Support\Facades\Route;
 
 // Only for guests (not logged in). Logged-in users are sent to the dashboard.
 Route::middleware('guest')->group(function () {
-    // The home page is the login page.
     Route::view('/', 'livewire.auth.login')->name('home');
 
     // Google sign-in
