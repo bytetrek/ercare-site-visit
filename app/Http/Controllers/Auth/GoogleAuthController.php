@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Str;
 use Laravel\Socialite\Socialite;
+use Laravel\Socialite\Two\User as GoogleUser;
 use Symfony\Component\HttpFoundation\RedirectResponse as SymfonyRedirectResponse;
 
 class GoogleAuthController extends Controller
@@ -35,6 +36,13 @@ class GoogleAuthController extends Controller
             // Happens when the user presses "Cancel" on Google, or the sign-in link expired.
             report($exception);
 
+            return redirect()->route('login')
+                ->withErrors(['google' => __('Google sign-in did not complete. Please try again.')]);
+        }
+
+        // Google signs in with OAuth 2, so this is always a GoogleUser.
+        // Only that kind of user carries the raw answer we check below.
+        if (! $googleUser instanceof GoogleUser) {
             return redirect()->route('login')
                 ->withErrors(['google' => __('Google sign-in did not complete. Please try again.')]);
         }

@@ -320,7 +320,11 @@ class InspectionForm extends Component
                     'id' => $question->id,
                     'number' => (string) $number,
                     'text' => $question->text,
+                    'label' => $question->text,
                     'isGroup' => true,
+                    'isSub' => false,
+                    'createsIssue' => false,
+                    'noteOpensOn' => '',
                 ];
 
                 $subNumber = 0;

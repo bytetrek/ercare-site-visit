@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\InspectionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Carbon;
 
 /**
  * One inspection of a facility: the report.
@@ -16,13 +16,13 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property int $location_id
  * @property int $user_id
- * @property Carbon $inspection_date
+ * @property CarbonInterface $inspection_date
  * @property string $status
  * @property string|null $additional_notes
- * @property Carbon|null $submitted_at
- * @property Carbon|null $closed_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $submitted_at
+ * @property CarbonInterface|null $closed_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  */
 #[Fillable(['location_id', 'user_id', 'inspection_date', 'status', 'additional_notes', 'submitted_at', 'closed_at'])]
 class Inspection extends Model

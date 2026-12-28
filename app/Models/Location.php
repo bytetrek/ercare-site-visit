@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Enums\UserRole;
 use Database\Factories\LocationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -20,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $state
  * @property bool $is_active
  * @property bool $name_to_be_confirmed
+ * @property LocationUser $pivot The user's access row. Only set when the facility was loaded through User::locations().
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */

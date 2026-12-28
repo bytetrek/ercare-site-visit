@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use Carbon\CarbonInterface;
 use Database\Factories\IssueFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Carbon;
 
 /**
  * Something found wrong during an inspection: one "No" answer.
@@ -20,9 +20,9 @@ use Illuminate\Support\Carbon;
  * @property string $status
  * @property string|null $resolution_notes
  * @property int|null $resolved_by
- * @property Carbon|null $resolved_at
- * @property Carbon|null $created_at
- * @property Carbon|null $updated_at
+ * @property CarbonInterface|null $resolved_at
+ * @property CarbonInterface|null $created_at
+ * @property CarbonInterface|null $updated_at
  */
 #[Fillable(['inspection_id', 'inspection_question_id', 'location_id', 'description', 'status', 'resolution_notes', 'resolved_by', 'resolved_at'])]
 class Issue extends Model
