@@ -2,13 +2,13 @@
 
 namespace Database\Factories;
 
-use App\Models\TemplateSection;
+use App\Models\ChecklistSection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<TemplateSection>
+ * @extends Factory<ChecklistSection>
  */
-class TemplateSectionFactory extends Factory
+class ChecklistSectionFactory extends Factory
 {
     /**
      * Define the model's default state.

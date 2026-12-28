@@ -2,7 +2,7 @@
 
 namespace App\Models;
 
-use Database\Factories\TemplateSectionFactory;
+use Database\Factories\ChecklistSectionFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -21,20 +21,20 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $updated_at
  */
 #[Fillable(['section_key', 'section_name', 'sort_order', 'default_answer'])]
-class TemplateSection extends Model
+class ChecklistSection extends Model
 {
-    /** @use HasFactory<TemplateSectionFactory> */
+    /** @use HasFactory<ChecklistSectionFactory> */
     use HasFactory;
 
     /**
      * The top-level questions of this section, in order. Sub-items are not included.
      *
-     * @return HasMany<TemplateItem, $this>
+     * @return HasMany<ChecklistQuestion, $this>
      */
-    public function items(): HasMany
+    public function questions(): HasMany
     {
-        return $this->hasMany(TemplateItem::class)
-            ->whereNull('parent_item_id')
+        return $this->hasMany(ChecklistQuestion::class)
+            ->whereNull('parent_id')
             ->orderBy('sort_order');
     }
 }

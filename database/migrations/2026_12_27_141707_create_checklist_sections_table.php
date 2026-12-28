@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('template_sections', function (Blueprint $table) {
+        Schema::create('checklist_sections', function (Blueprint $table) {
             $table->id();
             $table->string('section_key')->unique();
             $table->string('section_name');
@@ -29,6 +29,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('template_sections');
+        Schema::dropIfExists('checklist_sections');
     }
 };

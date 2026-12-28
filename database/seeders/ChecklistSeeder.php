@@ -2,11 +2,11 @@
 
 namespace Database\Seeders;
 
-use App\Models\TemplateItem;
-use App\Models\TemplateSection;
+use App\Models\ChecklistQuestion;
+use App\Models\ChecklistSection;
 use Illuminate\Database\Seeder;
 
-class TemplateSeeder extends Seeder
+class ChecklistSeeder extends Seeder
 {
     /**
      * Create the inspection checklist from the client's Word document:
@@ -16,7 +16,7 @@ class TemplateSeeder extends Seeder
     {
         // The checklist is only seeded once. After that, admins edit it on the
         // Checklist page, and running this again must not overwrite their changes.
-        if (TemplateSection::count() > 0) {
+        if (ChecklistSection::count() > 0) {
             return;
         }
 
@@ -261,7 +261,7 @@ class TemplateSeeder extends Seeder
                 $createsIssue = false;
             }
 
-            $section = TemplateSection::create([
+            $section = ChecklistSection::create([
                 'section_key' => $sectionKey,
                 'section_name' => $sectionData['name'],
                 'sort_order' => $sectionOrder,
@@ -270,27 +270,27 @@ class TemplateSeeder extends Seeder
 
             $questionOrder = 0;
 
-            foreach ($sectionData['questions'] as $questionText => $subItems) {
+            foreach ($sectionData['questions'] as $questionText => $subQuestions) {
                 $questionOrder = $questionOrder + 1;
 
-                $question = TemplateItem::create([
-                    'template_section_id' => $section->id,
-                    'measure_text' => $questionText,
+                $question = ChecklistQuestion::create([
+                    'checklist_section_id' => $section->id,
+                    'text' => $questionText,
                     'creates_issue' => $createsIssue,
                     'sort_order' => $questionOrder,
                 ]);
 
-                $subItemOrder = 0;
+                $subQuestionOrder = 0;
 
-                foreach ($subItems as $subItemText) {
-                    $subItemOrder = $subItemOrder + 1;
+                foreach ($subQuestions as $subQuestionText) {
+                    $subQuestionOrder = $subQuestionOrder + 1;
 
-                    TemplateItem::create([
-                        'template_section_id' => $section->id,
-                        'parent_item_id' => $question->id,
-                        'measure_text' => $subItemText,
+                    ChecklistQuestion::create([
+                        'checklist_section_id' => $section->id,
+                        'parent_id' => $question->id,
+                        'text' => $subQuestionText,
                         'creates_issue' => $createsIssue,
-                        'sort_order' => $subItemOrder,
+                        'sort_order' => $subQuestionOrder,
                     ]);
                 }
             }

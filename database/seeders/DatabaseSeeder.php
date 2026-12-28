@@ -16,6 +16,6 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(AdminUserSeeder::class);
         $this->call(LocationSeeder::class);
-        $this->call(TemplateSeeder::class);
+        $this->call(ChecklistSeeder::class);
     }
 }

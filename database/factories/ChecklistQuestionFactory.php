@@ -2,14 +2,14 @@
 
 namespace Database\Factories;
 
-use App\Models\TemplateItem;
-use App\Models\TemplateSection;
+use App\Models\ChecklistQuestion;
+use App\Models\ChecklistSection;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<TemplateItem>
+ * @extends Factory<ChecklistQuestion>
  */
-class TemplateItemFactory extends Factory
+class ChecklistQuestionFactory extends Factory
 {
     /**
      * Define the model's default state.
@@ -19,9 +19,9 @@ class TemplateItemFactory extends Factory
     public function definition(): array
     {
         return [
-            'template_section_id' => TemplateSection::factory(),
-            'parent_item_id' => null,
-            'measure_text' => fake()->sentence(4),
+            'checklist_section_id' => ChecklistSection::factory(),
+            'parent_id' => null,
+            'text' => fake()->sentence(4),
             'creates_issue' => true,
             'is_active' => true,
             'sort_order' => 1,

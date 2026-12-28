@@ -17,7 +17,7 @@
         <div class="flex flex-col items-center gap-2 rounded-lg border border-dashed border-ink-200 bg-white px-6 py-12 text-center dark:border-zinc-700 dark:bg-zinc-900">
             <flux:icon.clipboard-document-check class="size-8 text-ink-300" />
             <flux:heading>{{ __('No checklist yet') }}</flux:heading>
-            <flux:text>{{ __('Run the TemplateSeeder to load the checklist.') }}</flux:text>
+            <flux:text>{{ __('Run the ChecklistSeeder to load the checklist.') }}</flux:text>
         </div>
     @else
         {{--
@@ -59,7 +59,7 @@
             <div class="min-w-0">
                 @foreach ($sections as $section)
                     @php
-                        $activeItems = $section->items->where('is_active', true);
+                        $activeQuestions = $section->questions->where('is_active', true);
                     @endphp
 
                     <div wire:key="section-{{ $section->id }}" x-show="section === {{ $section->id }}" x-cloak class="flex flex-col gap-4">
@@ -71,41 +71,41 @@
 
                             {{-- The list dims while any change is being saved --}}
                             <ul class="divide-y divide-ink-100 transition-opacity dark:divide-zinc-800" wire:loading.class="pointer-events-none opacity-50">
-                                @foreach ($activeItems as $item)
+                                @foreach ($activeQuestions as $question)
                                     @php
-                                        $itemNumber = $loop->iteration;
-                                        $activeSubItems = $item->children->where('is_active', true);
-                                        $isGroup = $activeSubItems->isNotEmpty();
+                                        $questionNumber = $loop->iteration;
+                                        $activeSubQuestions = $question->subQuestions->where('is_active', true);
+                                        $isGroup = $activeSubQuestions->isNotEmpty();
                                     @endphp
 
-                                    <li wire:key="item-{{ $item->id }}">
+                                    <li wire:key="question-{{ $question->id }}">
                                         {{-- The question --}}
                                         <div class="flex flex-col gap-2 px-4 py-2 sm:flex-row sm:items-center sm:gap-3">
                                             <div class="flex min-w-0 flex-1 items-start gap-3">
-                                                <span class="w-7 shrink-0 text-xs leading-6 tabular-nums text-ink-400">{{ $itemNumber }}</span>
+                                                <span class="w-7 shrink-0 text-xs leading-6 tabular-nums text-ink-400">{{ $questionNumber }}</span>
 
                                                 <div
-                                                    x-show="rewording !== {{ $item->id }}"
+                                                    x-show="rewording !== {{ $question->id }}"
                                                     @class([
                                                         'min-w-0 flex-1 text-sm leading-6',
                                                         'font-semibold text-ink-900 dark:text-white' => $isGroup,
                                                         'text-ink-800 dark:text-zinc-200' => ! $isGroup,
                                                     ])
                                                 >
-                                                    {{ $item->measure_text }}
+                                                    {{ $question->text }}
 
                                                     @if ($isGroup)
-                                                        <span class="ml-1 text-xs font-medium text-ink-400">({{ $activeSubItems->count() }} {{ __('sub-items') }})</span>
+                                                        <span class="ml-1 text-xs font-medium text-ink-400">({{ $activeSubQuestions->count() }} {{ __('sub-items') }})</span>
                                                     @endif
                                                 </div>
 
                                                 <form
-                                                    x-show="rewording === {{ $item->id }}"
+                                                    x-show="rewording === {{ $question->id }}"
                                                     x-cloak
-                                                    @submit.prevent="$wire.rewordQuestion({{ $item->id }}, rewordText); rewording = null"
+                                                    @submit.prevent="$wire.rewordQuestion({{ $question->id }}, rewordText); rewording = null"
                                                     class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row"
                                                 >
-                                                    <flux:input size="sm" x-model="rewordText" x-ref="reword{{ $item->id }}" @keydown.escape="rewording = null" required maxlength="255" :aria-label="__('New wording')" />
+                                                    <flux:input size="sm" x-model="rewordText" x-ref="reword{{ $question->id }}" @keydown.escape="rewording = null" required maxlength="255" :aria-label="__('New wording')" />
 
                                                     <div class="flex gap-2">
                                                         <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
@@ -114,40 +114,40 @@
                                                 </form>
                                             </div>
 
-                                            <div x-show="rewording !== {{ $item->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
+                                            <div x-show="rewording !== {{ $question->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
                                                 @if (! $isGroup)
-                                                    @if ($item->creates_issue)
-                                                        <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $item->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
+                                                    @if ($question->creates_issue)
+                                                        <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $question->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
                                                     @else
-                                                        <flux:badge as="button" size="sm" color="sky" wire:click="toggleCreatesIssue({{ $item->id }})" title="{{ __('Click so a No answer creates an issue') }}">{{ __('Info only') }}</flux:badge>
+                                                        <flux:badge as="button" size="sm" color="sky" wire:click="toggleCreatesIssue({{ $question->id }})" title="{{ __('Click so a No answer creates an issue') }}">{{ __('Info only') }}</flux:badge>
                                                     @endif
                                                 @endif
 
-                                                <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $item->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
-                                                <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $item->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
-                                                <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $item->id }}; rewordText = {{ Js::from($item->measure_text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $item->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
-                                                <flux:button size="xs" variant="ghost" icon="plus" @click="addingSubTo = {{ $item->id }}; subText = ''; rewording = null" title="{{ __('Add sub-item') }}" :aria-label="__('Add sub-item')" />
-                                                <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $item->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
+                                                <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $question->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
+                                                <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $question->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
+                                                <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $question->id }}; rewordText = {{ Js::from($question->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $question->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
+                                                <flux:button size="xs" variant="ghost" icon="plus" @click="addingSubTo = {{ $question->id }}; subText = ''; rewording = null" title="{{ __('Add sub-item') }}" :aria-label="__('Add sub-item')" />
+                                                <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $question->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
                                             </div>
                                         </div>
 
                                         {{-- Its sub-items --}}
-                                        @foreach ($activeSubItems as $subItem)
-                                            <div wire:key="item-{{ $subItem->id }}" class="flex flex-col gap-2 border-t border-ink-100 bg-ink-50/50 px-4 py-2 sm:flex-row sm:items-center sm:gap-3 sm:pl-12 dark:border-zinc-800 dark:bg-zinc-800/40">
+                                        @foreach ($activeSubQuestions as $subQuestion)
+                                            <div wire:key="question-{{ $subQuestion->id }}" class="flex flex-col gap-2 border-t border-ink-100 bg-ink-50/50 px-4 py-2 sm:flex-row sm:items-center sm:gap-3 sm:pl-12 dark:border-zinc-800 dark:bg-zinc-800/40">
                                                 <div class="flex min-w-0 flex-1 items-start gap-3">
-                                                    <span class="w-7 shrink-0 text-xs leading-6 tabular-nums text-ink-400">{{ $itemNumber }}.{{ $loop->iteration }}</span>
+                                                    <span class="w-7 shrink-0 text-xs leading-6 tabular-nums text-ink-400">{{ $questionNumber }}.{{ $loop->iteration }}</span>
 
-                                                    <div x-show="rewording !== {{ $subItem->id }}" class="min-w-0 flex-1 text-sm leading-6 text-ink-800 dark:text-zinc-200">
-                                                        {{ $subItem->measure_text }}
+                                                    <div x-show="rewording !== {{ $subQuestion->id }}" class="min-w-0 flex-1 text-sm leading-6 text-ink-800 dark:text-zinc-200">
+                                                        {{ $subQuestion->text }}
                                                     </div>
 
                                                     <form
-                                                        x-show="rewording === {{ $subItem->id }}"
+                                                        x-show="rewording === {{ $subQuestion->id }}"
                                                         x-cloak
-                                                        @submit.prevent="$wire.rewordQuestion({{ $subItem->id }}, rewordText); rewording = null"
+                                                        @submit.prevent="$wire.rewordQuestion({{ $subQuestion->id }}, rewordText); rewording = null"
                                                         class="flex min-w-0 flex-1 flex-col gap-2 sm:flex-row"
                                                     >
-                                                        <flux:input size="sm" x-model="rewordText" x-ref="reword{{ $subItem->id }}" @keydown.escape="rewording = null" required maxlength="255" :aria-label="__('New wording')" />
+                                                        <flux:input size="sm" x-model="rewordText" x-ref="reword{{ $subQuestion->id }}" @keydown.escape="rewording = null" required maxlength="255" :aria-label="__('New wording')" />
 
                                                         <div class="flex gap-2">
                                                             <flux:button type="submit" size="sm" variant="primary">{{ __('Save') }}</flux:button>
@@ -156,29 +156,29 @@
                                                     </form>
                                                 </div>
 
-                                                <div x-show="rewording !== {{ $subItem->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
-                                                    @if ($subItem->creates_issue)
-                                                        <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $subItem->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
+                                                <div x-show="rewording !== {{ $subQuestion->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
+                                                    @if ($subQuestion->creates_issue)
+                                                        <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $subQuestion->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
                                                     @else
-                                                        <flux:badge as="button" size="sm" color="sky" wire:click="toggleCreatesIssue({{ $subItem->id }})" title="{{ __('Click so a No answer creates an issue') }}">{{ __('Info only') }}</flux:badge>
+                                                        <flux:badge as="button" size="sm" color="sky" wire:click="toggleCreatesIssue({{ $subQuestion->id }})" title="{{ __('Click so a No answer creates an issue') }}">{{ __('Info only') }}</flux:badge>
                                                     @endif
 
-                                                    <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $subItem->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
-                                                    <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $subItem->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
-                                                    <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $subItem->id }}; rewordText = {{ Js::from($subItem->measure_text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $subItem->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
-                                                    <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $subItem->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
+                                                    <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $subQuestion->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
+                                                    <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $subQuestion->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
+                                                    <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $subQuestion->id }}; rewordText = {{ Js::from($subQuestion->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $subQuestion->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
+                                                    <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $subQuestion->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
                                                 </div>
                                             </div>
                                         @endforeach
 
                                         {{-- "Add sub-item" form, opened by the plus button --}}
                                         <form
-                                            x-show="addingSubTo === {{ $item->id }}"
+                                            x-show="addingSubTo === {{ $question->id }}"
                                             x-cloak
-                                            @submit.prevent="$wire.addSubItem({{ $item->id }}, subText); addingSubTo = null"
+                                            @submit.prevent="$wire.addSubQuestion({{ $question->id }}, subText); addingSubTo = null"
                                             class="flex flex-col gap-2 border-t border-dashed border-ink-200 bg-brand-50/50 px-4 py-2 sm:flex-row sm:items-center sm:pl-12 dark:border-zinc-700 dark:bg-brand-900/20"
                                         >
-                                            <flux:input size="sm" x-model="subText" required maxlength="255" :placeholder="__('New sub-item under :question', ['question' => $item->measure_text])" :aria-label="__('New sub-item')" />
+                                            <flux:input size="sm" x-model="subText" required maxlength="255" :placeholder="__('New sub-item under :question', ['question' => $question->text])" :aria-label="__('New sub-item')" />
 
                                             <div class="flex gap-2">
                                                 <flux:button type="submit" size="sm" variant="primary" class="whitespace-nowrap">{{ __('Add sub-item') }}</flux:button>
@@ -216,25 +216,25 @@
                                 </button>
 
                                 <ul x-show="showRetired" x-cloak class="divide-y divide-ink-100 border-t border-ink-100 dark:divide-zinc-800 dark:border-zinc-700">
-                                    @foreach ($section->items as $item)
-                                        @if (! $item->is_active)
-                                            <li wire:key="retired-{{ $item->id }}" class="flex items-center gap-3 px-4 py-2">
+                                    @foreach ($section->questions as $question)
+                                        @if (! $question->is_active)
+                                            <li wire:key="retired-{{ $question->id }}" class="flex items-center gap-3 px-4 py-2">
                                                 <span class="min-w-0 flex-1 text-sm text-ink-500 line-through dark:text-zinc-400">
-                                                    {{ $item->measure_text }}
-                                                    @if ($item->children->isNotEmpty())
-                                                        ({{ __('with :count sub-items', ['count' => $item->children->count()]) }})
+                                                    {{ $question->text }}
+                                                    @if ($question->subQuestions->isNotEmpty())
+                                                        ({{ __('with :count sub-items', ['count' => $question->subQuestions->count()]) }})
                                                     @endif
                                                 </span>
-                                                <flux:button size="xs" wire:click="restoreQuestion({{ $item->id }})">{{ __('Restore') }}</flux:button>
+                                                <flux:button size="xs" wire:click="restoreQuestion({{ $question->id }})">{{ __('Restore') }}</flux:button>
                                             </li>
                                         @else
-                                            @foreach ($item->children as $subItem)
-                                                @if (! $subItem->is_active)
-                                                    <li wire:key="retired-{{ $subItem->id }}" class="flex items-center gap-3 px-4 py-2">
+                                            @foreach ($question->subQuestions as $subQuestion)
+                                                @if (! $subQuestion->is_active)
+                                                    <li wire:key="retired-{{ $subQuestion->id }}" class="flex items-center gap-3 px-4 py-2">
                                                         <span class="min-w-0 flex-1 text-sm text-ink-500 line-through dark:text-zinc-400">
-                                                            {{ $item->measure_text }}: {{ $subItem->measure_text }}
+                                                            {{ $question->text }}: {{ $subQuestion->text }}
                                                         </span>
-                                                        <flux:button size="xs" wire:click="restoreQuestion({{ $subItem->id }})">{{ __('Restore') }}</flux:button>
+                                                        <flux:button size="xs" wire:click="restoreQuestion({{ $subQuestion->id }})">{{ __('Restore') }}</flux:button>
                                                     </li>
                                                 @endif
                                             @endforeach

@@ -1,13 +1,13 @@
 <?php
 
-use App\Models\TemplateItem;
-use App\Models\TemplateSection;
-use Database\Seeders\TemplateSeeder;
+use App\Models\ChecklistQuestion;
+use App\Models\ChecklistSection;
+use Database\Seeders\ChecklistSeeder;
 
 test('the seven checklist sections are seeded in order', function () {
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    $sectionKeys = TemplateSection::orderBy('sort_order')->pluck('section_key')->all();
+    $sectionKeys = ChecklistSection::orderBy('sort_order')->pluck('section_key')->all();
 
     expect($sectionKeys)->toBe([
         'facilities',
@@ -21,11 +21,11 @@ test('the seven checklist sections are seeded in order', function () {
 });
 
 test('each section gets its top-level questions', function (string $sectionKey, int $expectedQuestions) {
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    $section = TemplateSection::where('section_key', $sectionKey)->first();
+    $section = ChecklistSection::where('section_key', $sectionKey)->first();
 
-    expect($section->items()->count())->toBe($expectedQuestions);
+    expect($section->questions()->count())->toBe($expectedQuestions);
 })->with([
     ['facilities', 21],
     ['emergency_center', 15],
@@ -37,13 +37,13 @@ test('each section gets its top-level questions', function (string $sectionKey, 
 ]);
 
 test('sub-items are seeded under their question, in order', function () {
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    $question = TemplateItem::where('measure_text', 'No unauthorized equipment')->first();
+    $question = ChecklistQuestion::where('text', 'No unauthorized equipment')->first();
 
-    $subItems = $question->children()->pluck('measure_text')->all();
+    $subQuestions = $question->subQuestions()->pluck('text')->all();
 
-    expect($subItems)->toBe([
+    expect($subQuestions)->toBe([
         'Box fans',
         'Space heaters',
         'Extension cords/temporary wiring only',
@@ -51,19 +51,19 @@ test('sub-items are seeded under their question, in order', function () {
 });
 
 test('education is info only and the other sections create issues', function () {
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    $education = TemplateSection::where('section_key', 'education')->first();
-    $pharmacy = TemplateSection::where('section_key', 'pharmacy')->first();
+    $education = ChecklistSection::where('section_key', 'education')->first();
+    $pharmacy = ChecklistSection::where('section_key', 'pharmacy')->first();
 
     expect($education->default_answer)->toBe('no');
     expect($pharmacy->default_answer)->toBe('yes');
 
-    $educationIssueQuestions = TemplateItem::where('template_section_id', $education->id)
+    $educationIssueQuestions = ChecklistQuestion::where('checklist_section_id', $education->id)
         ->where('creates_issue', true)
         ->count();
 
-    $otherInfoOnlyQuestions = TemplateItem::where('template_section_id', '!=', $education->id)
+    $otherInfoOnlyQuestions = ChecklistQuestion::where('checklist_section_id', '!=', $education->id)
         ->where('creates_issue', false)
         ->count();
 
@@ -72,17 +72,17 @@ test('education is info only and the other sections create issues', function () 
 });
 
 test('running the seeder twice adds nothing and keeps admin edits', function () {
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    $sectionCount = TemplateSection::count();
-    $itemCount = TemplateItem::count();
+    $sectionCount = ChecklistSection::count();
+    $questionCount = ChecklistQuestion::count();
 
-    TemplateItem::where('measure_text', 'Doors operational')->update(['measure_text' => 'All doors work']);
+    ChecklistQuestion::where('text', 'Doors operational')->update(['text' => 'All doors work']);
 
-    $this->seed(TemplateSeeder::class);
+    $this->seed(ChecklistSeeder::class);
 
-    expect(TemplateSection::count())->toBe($sectionCount);
-    expect(TemplateItem::count())->toBe($itemCount);
-    expect(TemplateItem::where('measure_text', 'All doors work')->count())->toBe(1);
-    expect(TemplateItem::where('measure_text', 'Doors operational')->count())->toBe(0);
+    expect(ChecklistSection::count())->toBe($sectionCount);
+    expect(ChecklistQuestion::count())->toBe($questionCount);
+    expect(ChecklistQuestion::where('text', 'All doors work')->count())->toBe(1);
+    expect(ChecklistQuestion::where('text', 'Doors operational')->count())->toBe(0);
 });

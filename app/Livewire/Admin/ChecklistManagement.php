@@ -2,8 +2,8 @@
 
 namespace App\Livewire\Admin;
 
-use App\Models\TemplateItem;
-use App\Models\TemplateSection;
+use App\Models\ChecklistQuestion;
+use App\Models\ChecklistSection;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
@@ -25,7 +25,7 @@ class ChecklistManagement extends Component
     {
         Gate::authorize('manage-users');
 
-        $section = TemplateSection::findOrFail($sectionId);
+        $section = ChecklistSection::findOrFail($sectionId);
 
         $text = trim($text);
 
@@ -41,8 +41,8 @@ class ChecklistManagement extends Component
             return;
         }
 
-        $lastSortOrder = TemplateItem::where('template_section_id', $section->id)
-            ->whereNull('parent_item_id')
+        $lastSortOrder = ChecklistQuestion::where('checklist_section_id', $section->id)
+            ->whereNull('parent_id')
             ->max('sort_order');
 
         // In a section where "No" is the normal answer (Education), questions are info only.
@@ -52,9 +52,9 @@ class ChecklistManagement extends Component
             $createsIssue = false;
         }
 
-        TemplateItem::create([
-            'template_section_id' => $section->id,
-            'measure_text' => $text,
+        ChecklistQuestion::create([
+            'checklist_section_id' => $section->id,
+            'text' => $text,
             'creates_issue' => $createsIssue,
             'sort_order' => $lastSortOrder + 1,
         ]);
@@ -65,14 +65,14 @@ class ChecklistManagement extends Component
     /**
      * Add a sub-item under a top-level question. The question then becomes a group.
      */
-    public function addSubItem(int $parentId, string $text): void
+    public function addSubQuestion(int $parentId, string $text): void
     {
         Gate::authorize('manage-users');
 
-        $parent = TemplateItem::findOrFail($parentId);
+        $parent = ChecklistQuestion::findOrFail($parentId);
 
         // Sub-items are one level deep only.
-        if ($parent->parent_item_id !== null) {
+        if ($parent->parent_id !== null) {
             Flux::toast(variant: 'danger', text: __('A sub-item cannot have its own sub-items.'));
 
             return;
@@ -92,13 +92,13 @@ class ChecklistManagement extends Component
             return;
         }
 
-        $section = TemplateSection::findOrFail($parent->template_section_id);
+        $section = ChecklistSection::findOrFail($parent->checklist_section_id);
 
-        $activeSubItems = TemplateItem::where('parent_item_id', $parent->id)
+        $activeSubQuestions = ChecklistQuestion::where('parent_id', $parent->id)
             ->where('is_active', true)
             ->count();
 
-        $lastSortOrder = TemplateItem::where('parent_item_id', $parent->id)->max('sort_order');
+        $lastSortOrder = ChecklistQuestion::where('parent_id', $parent->id)->max('sort_order');
 
         $createsIssue = true;
 
@@ -106,16 +106,16 @@ class ChecklistManagement extends Component
             $createsIssue = false;
         }
 
-        TemplateItem::create([
-            'template_section_id' => $section->id,
-            'parent_item_id' => $parent->id,
-            'measure_text' => $text,
+        ChecklistQuestion::create([
+            'checklist_section_id' => $section->id,
+            'parent_id' => $parent->id,
+            'text' => $text,
             'creates_issue' => $createsIssue,
             'sort_order' => $lastSortOrder + 1,
         ]);
 
-        if ($activeSubItems === 0) {
-            Flux::toast(variant: 'success', text: __('":question" is now a group. Inspectors answer its sub-items instead.', ['question' => $parent->measure_text]));
+        if ($activeSubQuestions === 0) {
+            Flux::toast(variant: 'success', text: __('":question" is now a group. Inspectors answer its sub-items instead.', ['question' => $parent->text]));
         } else {
             Flux::toast(variant: 'success', text: __('Sub-item added.'));
         }
@@ -124,11 +124,11 @@ class ChecklistManagement extends Component
     /**
      * Change the wording of a question.
      */
-    public function rewordQuestion(int $itemId, string $text): void
+    public function rewordQuestion(int $questionId, string $text): void
     {
         Gate::authorize('manage-users');
 
-        $item = TemplateItem::findOrFail($itemId);
+        $question = ChecklistQuestion::findOrFail($questionId);
 
         $text = trim($text);
 
@@ -144,8 +144,8 @@ class ChecklistManagement extends Component
             return;
         }
 
-        $item->measure_text = $text;
-        $item->save();
+        $question->text = $text;
+        $question->save();
 
         Flux::toast(variant: 'success', text: __('Question reworded. New inspections will use the new wording.'));
     }
@@ -153,29 +153,29 @@ class ChecklistManagement extends Component
     /**
      * Move a question one place up or down. $direction is 'up' or 'down'.
      */
-    public function moveQuestion(int $itemId, string $direction): void
+    public function moveQuestion(int $questionId, string $direction): void
     {
         Gate::authorize('manage-users');
 
-        $item = TemplateItem::findOrFail($itemId);
+        $question = ChecklistQuestion::findOrFail($questionId);
 
         // A question only swaps places with an active question at its own level:
         // the same section and, for a sub-item, the same parent.
-        $neighbours = TemplateItem::where('template_section_id', $item->template_section_id)
+        $neighbours = ChecklistQuestion::where('checklist_section_id', $question->checklist_section_id)
             ->where('is_active', true);
 
-        if ($item->parent_item_id === null) {
-            $neighbours->whereNull('parent_item_id');
+        if ($question->parent_id === null) {
+            $neighbours->whereNull('parent_id');
         } else {
-            $neighbours->where('parent_item_id', $item->parent_item_id);
+            $neighbours->where('parent_id', $question->parent_id);
         }
 
         if ($direction === 'up') {
-            $neighbour = $neighbours->where('sort_order', '<', $item->sort_order)
+            $neighbour = $neighbours->where('sort_order', '<', $question->sort_order)
                 ->orderBy('sort_order', 'desc')
                 ->first();
         } else {
-            $neighbour = $neighbours->where('sort_order', '>', $item->sort_order)
+            $neighbour = $neighbours->where('sort_order', '>', $question->sort_order)
                 ->orderBy('sort_order', 'asc')
                 ->first();
         }
@@ -185,12 +185,12 @@ class ChecklistManagement extends Component
             return;
         }
 
-        $itemSortOrder = $item->sort_order;
+        $questionSortOrder = $question->sort_order;
 
-        $item->sort_order = $neighbour->sort_order;
-        $item->save();
+        $question->sort_order = $neighbour->sort_order;
+        $question->save();
 
-        $neighbour->sort_order = $itemSortOrder;
+        $neighbour->sort_order = $questionSortOrder;
         $neighbour->save();
 
         Flux::toast(text: __('Order saved.'));
@@ -199,15 +199,15 @@ class ChecklistManagement extends Component
     /**
      * Switch a question between "a No answer creates an issue" and "info only".
      */
-    public function toggleCreatesIssue(int $itemId): void
+    public function toggleCreatesIssue(int $questionId): void
     {
         Gate::authorize('manage-users');
 
-        $item = TemplateItem::findOrFail($itemId);
-        $item->creates_issue = ! $item->creates_issue;
-        $item->save();
+        $question = ChecklistQuestion::findOrFail($questionId);
+        $question->creates_issue = ! $question->creates_issue;
+        $question->save();
 
-        if ($item->creates_issue) {
+        if ($question->creates_issue) {
             Flux::toast(text: __('A "No" answer will now create an issue.'));
         } else {
             Flux::toast(text: __('This question is now info only. A "No" answer won\'t create an issue.'));
@@ -218,20 +218,20 @@ class ChecklistManagement extends Component
      * Retire a question so new inspections no longer ask it.
      * Retiring a group hides its sub-items with it.
      */
-    public function retireQuestion(int $itemId): void
+    public function retireQuestion(int $questionId): void
     {
         Gate::authorize('manage-users');
 
-        $item = TemplateItem::findOrFail($itemId);
+        $question = ChecklistQuestion::findOrFail($questionId);
 
         // A section must keep at least one question to answer. That can only go
         // wrong when the last active top-level question is retired: retiring a
         // sub-item always leaves its parent (or the other sub-items) behind.
-        if ($item->parent_item_id === null) {
-            $otherQuestions = TemplateItem::where('template_section_id', $item->template_section_id)
-                ->whereNull('parent_item_id')
+        if ($question->parent_id === null) {
+            $otherQuestions = ChecklistQuestion::where('checklist_section_id', $question->checklist_section_id)
+                ->whereNull('parent_id')
                 ->where('is_active', true)
-                ->where('id', '!=', $item->id)
+                ->where('id', '!=', $question->id)
                 ->count();
 
             if ($otherQuestions === 0) {
@@ -241,22 +241,22 @@ class ChecklistManagement extends Component
             }
         }
 
-        $item->is_active = false;
-        $item->save();
+        $question->is_active = false;
+        $question->save();
 
-        Flux::toast(text: __('":question" retired. Past reports still show it.', ['question' => $item->measure_text]));
+        Flux::toast(text: __('":question" retired. Past reports still show it.', ['question' => $question->text]));
     }
 
     /**
      * Bring a retired question back.
      */
-    public function restoreQuestion(int $itemId): void
+    public function restoreQuestion(int $questionId): void
     {
         Gate::authorize('manage-users');
 
-        $item = TemplateItem::findOrFail($itemId);
-        $item->is_active = true;
-        $item->save();
+        $question = ChecklistQuestion::findOrFail($questionId);
+        $question->is_active = true;
+        $question->save();
 
         Flux::toast(variant: 'success', text: __('Question restored.'));
     }
@@ -272,7 +272,7 @@ class ChecklistManagement extends Component
     public function render(): View
     {
         // One load for the whole page: sections, their questions and the sub-items.
-        $sections = TemplateSection::with('items.children')
+        $sections = ChecklistSection::with('questions.subQuestions')
             ->orderBy('sort_order')
             ->get();
 
@@ -286,25 +286,25 @@ class ChecklistManagement extends Component
             $questions = 0;
             $retired = 0;
 
-            foreach ($section->items as $item) {
-                if (! $item->is_active) {
+            foreach ($section->questions as $question) {
+                if (! $question->is_active) {
                     $retired = $retired + 1;
 
                     continue;
                 }
 
-                $activeSubItems = 0;
+                $activeSubQuestions = 0;
 
-                foreach ($item->children as $subItem) {
-                    if ($subItem->is_active) {
-                        $activeSubItems = $activeSubItems + 1;
+                foreach ($question->subQuestions as $subQuestion) {
+                    if ($subQuestion->is_active) {
+                        $activeSubQuestions = $activeSubQuestions + 1;
                     } else {
                         $retired = $retired + 1;
                     }
                 }
 
-                if ($activeSubItems > 0) {
-                    $questions = $questions + $activeSubItems;
+                if ($activeSubQuestions > 0) {
+                    $questions = $questions + $activeSubQuestions;
                 } else {
                     $questions = $questions + 1;
                 }

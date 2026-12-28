@@ -10,16 +10,16 @@ return new class extends Migration
      * Run the migrations.
      *
      * The questions of the inspection checklist. A question with a
-     * parent_item_id is a sub-item. Questions are never deleted, only
+     * parent_id is a sub-item. Questions are never deleted, only
      * retired (is_active = false), because past inspections point at them.
      */
     public function up(): void
     {
-        Schema::create('template_items', function (Blueprint $table) {
+        Schema::create('checklist_questions', function (Blueprint $table) {
             $table->id();
-            $table->foreignId('template_section_id')->constrained('template_sections');
-            $table->foreignId('parent_item_id')->nullable()->constrained('template_items');
-            $table->string('measure_text');
+            $table->foreignId('checklist_section_id')->constrained('checklist_sections');
+            $table->foreignId('parent_id')->nullable()->constrained('checklist_questions');
+            $table->string('text');
             $table->boolean('creates_issue')->default(true);
             $table->boolean('is_active')->default(true);
             $table->unsignedInteger('sort_order');
@@ -32,6 +32,6 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::dropIfExists('template_items');
+        Schema::dropIfExists('checklist_questions');
     }
 };
