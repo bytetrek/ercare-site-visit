@@ -16,6 +16,10 @@
                     {{ __('Dashboard') }}
                 </flux:sidebar.item>
 
+                <flux:sidebar.item icon="clipboard-document-list" :href="route('inspections.create')" :current="request()->routeIs('inspections.create')" wire:navigate>
+                    {{ __('New inspection') }}
+                </flux:sidebar.item>
+
                 @can('manage-users')
                     <flux:sidebar.group :heading="__('Administration')" class="grid">
                         <flux:sidebar.item icon="users" :href="route('admin.users')" :current="request()->routeIs('admin.users')" wire:navigate>
