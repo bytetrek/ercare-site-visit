@@ -6,10 +6,12 @@ use App\Models\ChecklistSection;
 use App\Models\Inspection;
 use App\Models\InspectionQuestion;
 use App\Models\Issue;
+use App\Notifications\ReportSubmitted;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Attributes\Title;
 use Livewire\Component;
 
@@ -168,6 +170,10 @@ class InspectionForm extends Component
             $this->inspection->save();
         });
 
+        // Email and in-app notification. They are queued, so the page does not wait for them.
+        $recipients = $this->inspection->location->reportRecipients(Auth::user());
+        Notification::send($recipients, new ReportSubmitted($this->inspection));
+
         if ($noAnswers->isEmpty()) {
             Flux::toast(variant: 'success', text: __('Report submitted with no issues. It is closed.'));
         } else {
@@ -250,7 +256,8 @@ class InspectionForm extends Component
             $this->inspection->additional_notes = $notes;
         }
 
-        $this->inspection->save();
+        // 'touch' => false: saving a draft must not refresh everyone's live lists.
+        $this->inspection->save(['touch' => false]);
     }
 
     /**

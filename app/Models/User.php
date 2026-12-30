@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -183,6 +184,17 @@ class User extends Authenticatable
 
         // Forget the loaded relation so the next canView()/canInspect() call sees the change.
         $this->unsetRelation('locations');
+    }
+
+    /**
+     * The signed address this user's browser asks for live updates (GET /pulse).
+     *
+     * It works for 15 minutes. The notification bell hands out a new one on every render.
+     * It is relative (no domain), so a proxy in front of the app can't break the signature.
+     */
+    public function pulseUrl(): string
+    {
+        return URL::temporarySignedRoute('pulse', now()->addMinutes(15), ['user' => $this->id], absolute: false);
     }
 
     /**

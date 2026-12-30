@@ -1,14 +1,22 @@
 <?php
 
 use App\Http\Controllers\Auth\GoogleAuthController;
+use App\Http\Controllers\PulseController;
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Livewire\Admin\ChecklistManagement;
 use App\Livewire\Admin\LocationManagement;
 use App\Livewire\Admin\LocationPermissions;
 use App\Livewire\Admin\UserManagement;
 use App\Livewire\Inspections\InspectionForm;
+use App\Livewire\Inspections\InspectionList;
 use App\Livewire\Inspections\InspectionReview;
 use App\Livewire\Inspections\StartInspection;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
+use Illuminate\Session\Middleware\StartSession;
 use Illuminate\Support\Facades\Route;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 // Only for guests (not logged in). Logged-in users are sent to the dashboard.
 Route::middleware('guest')->group(function () {
@@ -22,7 +30,10 @@ Route::middleware('guest')->group(function () {
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::view('dashboard', 'dashboard')->name('dashboard');
 
-    // Inspections. "new" comes first so it is not read as an inspection id.
+    // The list of submitted reports.
+    Route::livewire('inspections', InspectionList::class)->name('inspections.index')->defer();
+
+    // "new" comes before the {inspection} routes so it is not read as an inspection id.
     Route::livewire('inspections/new', StartInspection::class)->name('inspections.create')->defer();
 
     // No defer() on these two: they check access in mount(), and a 403 or a
@@ -30,6 +41,21 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::livewire('inspections/{inspection}/edit', InspectionForm::class)->name('inspections.edit');
     Route::livewire('inspections/{inspection}', InspectionReview::class)->name('inspections.show');
 });
+
+// Live updates: every signed-in page asks this every 10 seconds whether anything changed.
+// It runs without the session, cookies and CSRF check, so asking never keeps a session alive.
+// The signed URL says who is asking (User::pulseUrl()).
+Route::get('pulse', PulseController::class)
+    ->withoutMiddleware([
+        EncryptCookies::class,
+        AddQueuedCookiesToResponse::class,
+        StartSession::class,
+        ShareErrorsFromSession::class,
+        PreventRequestForgery::class,
+        EnsureUserIsActive::class,
+    ])
+    ->middleware(['signed:relative', 'cache.headers:no_store'])
+    ->name('pulse');
 
 // Administration pages, for admins only.
 Route::middleware(['auth', 'verified', 'can:manage-users'])->prefix('admin')->name('admin.')->group(function () {

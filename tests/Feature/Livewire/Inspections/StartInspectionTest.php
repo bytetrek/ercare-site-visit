@@ -106,3 +106,19 @@ test('the visit date cannot be in the future', function () {
 
     expect(Inspection::count())->toBe(0);
 });
+
+test("starting a draft does not change the facility's version", function () {
+    $user = User::factory()->regionalDirector()->create();
+    $location = Location::factory()->create();
+    $versionBefore = $location->refresh()->updated_at;
+
+    $this->travel(5)->minutes();
+
+    Livewire::actingAs($user)
+        ->test(StartInspection::class)
+        ->set('locationId', (string) $location->id)
+        ->call('begin');
+
+    expect(Inspection::count())->toBe(1);
+    expect($location->refresh()->updated_at->equalTo($versionBefore))->toBeTrue();
+});

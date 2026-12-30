@@ -8,6 +8,9 @@ use App\Models\InspectionQuestion;
 use App\Models\Issue;
 use App\Models\Location;
 use App\Models\User;
+use App\Notifications\ReportSubmitted;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Livewire;
 
 test('the evaluator can open their draft', function () {
@@ -203,4 +206,61 @@ test('rewording a checklist question does not change an inspection that already 
 
     expect($checklistQuestion->refresh()->text)->toBe('All doors work');
     expect($question->refresh()->text)->toBe('Doors operational');
+});
+
+test('submit tells the facility managers and the regional directors, but not the submitter', function () {
+    Notification::fake();
+
+    $location = Location::factory()->create();
+
+    $submitter = User::factory()->regionalDirector()->create();
+    $director = User::factory()->regionalDirector()->create();
+    $inactiveDirector = User::factory()->regionalDirector()->inactive()->create();
+    $admin = User::factory()->admin()->create();
+
+    $manager = User::factory()->create();
+    $manager->setFacilityAccess($location, true, true);
+
+    $viewOnlyManager = User::factory()->create();
+    $viewOnlyManager->setFacilityAccess($location, true, false);
+
+    $inactiveManager = User::factory()->inactive()->create();
+    $inactiveManager->setFacilityAccess($location, true, true);
+
+    $inspection = Inspection::factory()->create(['user_id' => $submitter->id, 'location_id' => $location->id]);
+    $question = InspectionQuestion::factory()->create(['inspection_id' => $inspection->id]);
+
+    Livewire::actingAs($submitter)
+        ->test(InspectionForm::class, ['inspection' => $inspection])
+        ->set("answers.{$question->id}.answer", 'yes')
+        ->call('submit');
+
+    Notification::assertSentTo([$manager, $director], ReportSubmitted::class);
+    Notification::assertNotSentTo([$submitter, $inactiveDirector, $admin, $viewOnlyManager, $inactiveManager], ReportSubmitted::class);
+
+    // The email and the in-app notification wait in the queue.
+    expect(new ReportSubmitted($inspection))->toBeInstanceOf(ShouldQueue::class);
+});
+
+test("saving a draft does not change the facility's version, submitting does", function () {
+    $user = User::factory()->regionalDirector()->create();
+    $inspection = Inspection::factory()->create(['user_id' => $user->id]);
+    $question = InspectionQuestion::factory()->create(['inspection_id' => $inspection->id]);
+
+    $location = $inspection->location;
+    $versionBefore = $location->updated_at;
+
+    $this->travel(5)->minutes();
+
+    $component = Livewire::actingAs($user)
+        ->test(InspectionForm::class, ['inspection' => $inspection])
+        ->set("answers.{$question->id}.answer", 'yes')
+        ->set('additionalNotes', 'Checked the back door')
+        ->call('saveDraft');
+
+    expect($location->refresh()->updated_at->equalTo($versionBefore))->toBeTrue();
+
+    $component->call('submit');
+
+    expect($location->refresh()->updated_at->greaterThan($versionBefore))->toBeTrue();
 });

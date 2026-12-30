@@ -3,7 +3,8 @@
     <head>
         @include('partials.head')
     </head>
-    <body class="min-h-screen bg-white dark:bg-zinc-800">
+    {{-- x-data="pulse": live updates for every signed-in page (resources/js/pulse.js) --}}
+    <body class="min-h-screen bg-white dark:bg-zinc-800" x-data="pulse">
         {{-- lg:transition-[width] makes the sidebar slide when it collapses or opens on desktop --}}
         <flux:sidebar sticky collapsible class="overflow-x-hidden border-e border-zinc-200 bg-zinc-50 lg:transition-[width] lg:duration-200 dark:border-zinc-700 dark:bg-zinc-900">
             <flux:sidebar.header>
@@ -14,6 +15,10 @@
             <flux:sidebar.nav>
                 <flux:sidebar.item icon="home" :href="route('dashboard')" :current="request()->routeIs('dashboard')" wire:navigate>
                     {{ __('Dashboard') }}
+                </flux:sidebar.item>
+
+                <flux:sidebar.item icon="document-text" :href="route('inspections.index')" :current="request()->routeIs('inspections.index')" wire:navigate>
+                    {{ __('Inspections') }}
                 </flux:sidebar.item>
 
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('inspections.create')" :current="request()->routeIs('inspections.create')" wire:navigate>
@@ -40,8 +45,13 @@
 
             <flux:spacer />
 
-            {{-- Footer tools. The notification bell and the "Live" badge go in this row later. --}}
+            {{-- Shows "Stale" and a Reconnect button when live updates stop. Hidden while the sidebar is collapsed: there is no room for it. --}}
+            <x-pulse class="px-1 in-data-flux-sidebar-collapsed-desktop:hidden" />
+
+            {{-- Footer tools: the notification bell and the theme button. --}}
             <div class="flex items-center gap-1 in-data-flux-sidebar-collapsed-desktop:flex-col">
+                <livewire:notification-bell />
+
                 <flux:button
                     x-data
                     x-on:click="$flux.dark = ! $flux.dark"
@@ -69,7 +79,6 @@
 
             <flux:spacer />
 
-            {{-- The notification bell and the "Live" badge go here later, before the theme button. --}}
             <flux:button
                 x-data
                 x-on:click="$flux.dark = ! $flux.dark"

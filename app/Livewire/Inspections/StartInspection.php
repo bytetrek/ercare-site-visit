@@ -62,12 +62,15 @@ class StartInspection extends Component
 
         // The draft and its questions are saved together: all of them or none.
         $inspection = DB::transaction(function () use ($user, $location) {
-            $inspection = Inspection::create([
+            $inspection = new Inspection([
                 'location_id' => $location->id,
                 'user_id' => $user->id,
                 'inspection_date' => $this->inspectionDate,
                 'status' => 'draft',
             ]);
+
+            // 'touch' => false: a draft must not refresh everyone's live lists.
+            $inspection->save(['touch' => false]);
 
             $this->copyChecklist($inspection);
 
