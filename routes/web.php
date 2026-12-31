@@ -7,10 +7,12 @@ use App\Livewire\Admin\ChecklistManagement;
 use App\Livewire\Admin\LocationManagement;
 use App\Livewire\Admin\LocationPermissions;
 use App\Livewire\Admin\UserManagement;
+use App\Livewire\Dashboard\MainDashboard;
 use App\Livewire\Inspections\InspectionForm;
 use App\Livewire\Inspections\InspectionList;
 use App\Livewire\Inspections\InspectionReview;
 use App\Livewire\Inspections\StartInspection;
+use App\Livewire\Issues\IssueTracker;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
@@ -28,7 +30,10 @@ Route::middleware('guest')->group(function () {
 });
 
 Route::middleware(['auth', 'verified'])->group(function () {
-    Route::view('dashboard', 'dashboard')->name('dashboard');
+    Route::livewire('dashboard', MainDashboard::class)->name('dashboard')->defer();
+
+    // The issues across all reports.
+    Route::livewire('issues', IssueTracker::class)->name('issues.index')->defer();
 
     // The list of submitted reports.
     Route::livewire('inspections', InspectionList::class)->name('inspections.index')->defer();

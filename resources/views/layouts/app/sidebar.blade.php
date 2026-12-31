@@ -21,6 +21,10 @@
                     {{ __('Inspections') }}
                 </flux:sidebar.item>
 
+                <flux:sidebar.item icon="exclamation-triangle" :href="route('issues.index')" :current="request()->routeIs('issues.index')" wire:navigate>
+                    {{ __('Issues') }}
+                </flux:sidebar.item>
+
                 <flux:sidebar.item icon="clipboard-document-list" :href="route('inspections.create')" :current="request()->routeIs('inspections.create')" wire:navigate>
                     {{ __('New inspection') }}
                 </flux:sidebar.item>
