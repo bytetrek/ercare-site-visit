@@ -93,9 +93,8 @@ test('resolving an issue saves the notes, who resolved it and when', function ()
 
     Livewire::actingAs($director)
         ->test(InspectionReview::class, ['inspection' => $inspection])
-        ->set('issueStatuses.'.$issue->id, 'resolved')
         ->set('issueNotes.'.$issue->id, 'Replaced the bulb')
-        ->call('saveIssue', $issue->id)
+        ->call('resolveIssue', $issue->id)
         ->assertHasNoErrors()
         ->assertSee('Resolved by '.$director->name);
 
@@ -120,9 +119,7 @@ test('reopening an issue clears the notes, who resolved it and when', function (
 
     Livewire::actingAs($director)
         ->test(InspectionReview::class, ['inspection' => $inspection])
-        ->set('issueStatuses.'.$issue->id, 'open')
-        ->call('saveIssue', $issue->id)
-        ->assertHasNoErrors();
+        ->call('reopenIssue', $issue->id);
 
     $issue->refresh();
 
@@ -142,9 +139,8 @@ test('the last resolved issue closes the report and a reopen opens it again', fu
         ->test(InspectionReview::class, ['inspection' => $inspection]);
 
     // One of two issues resolved: the report stays open.
-    $page->set('issueStatuses.'.$firstIssue->id, 'resolved')
-        ->set('issueNotes.'.$firstIssue->id, 'Fixed')
-        ->call('saveIssue', $firstIssue->id);
+    $page->set('issueNotes.'.$firstIssue->id, 'Fixed')
+        ->call('resolveIssue', $firstIssue->id);
 
     $inspection->refresh();
 
@@ -152,9 +148,8 @@ test('the last resolved issue closes the report and a reopen opens it again', fu
     expect($inspection->closed_at)->toBeNull();
 
     // The last issue resolved: the report closes.
-    $page->set('issueStatuses.'.$secondIssue->id, 'resolved')
-        ->set('issueNotes.'.$secondIssue->id, 'Fixed too')
-        ->call('saveIssue', $secondIssue->id);
+    $page->set('issueNotes.'.$secondIssue->id, 'Fixed too')
+        ->call('resolveIssue', $secondIssue->id);
 
     $inspection->refresh();
 
@@ -162,8 +157,7 @@ test('the last resolved issue closes the report and a reopen opens it again', fu
     expect($inspection->closed_at)->not->toBeNull();
 
     // One issue reopened: the report opens again.
-    $page->set('issueStatuses.'.$firstIssue->id, 'open')
-        ->call('saveIssue', $firstIssue->id);
+    $page->call('reopenIssue', $firstIssue->id);
 
     $inspection->refresh();
 
@@ -178,14 +172,13 @@ test('resolution notes are required when resolving an issue', function () {
 
     Livewire::actingAs($director)
         ->test(InspectionReview::class, ['inspection' => $inspection])
-        ->set('issueStatuses.'.$issue->id, 'resolved')
-        ->call('saveIssue', $issue->id)
+        ->call('resolveIssue', $issue->id)
         ->assertHasErrors('issueNotes.'.$issue->id);
 
     expect($issue->refresh()->status)->toBe('open');
 });
 
-test('a view-only user cannot save an issue', function () {
+test('a view-only user sees no buttons and cannot resolve or reopen an issue', function () {
     $manager = User::factory()->create();
     $inspection = Inspection::factory()->open()->create();
     $manager->locations()->attach($inspection->location, ['can_view' => true, 'can_inspect' => false]);
@@ -193,16 +186,20 @@ test('a view-only user cannot save an issue', function () {
 
     Livewire::actingAs($manager)
         ->test(InspectionReview::class, ['inspection' => $inspection])
-        ->assertDontSee('Save')
-        ->set('issueStatuses.'.$issue->id, 'resolved')
+        ->assertDontSee('Mark resolved')
         ->set('issueNotes.'.$issue->id, 'Fixed')
-        ->call('saveIssue', $issue->id)
+        ->call('resolveIssue', $issue->id)
+        ->assertForbidden();
+
+    Livewire::actingAs($manager)
+        ->test(InspectionReview::class, ['inspection' => $inspection])
+        ->call('reopenIssue', $issue->id)
         ->assertForbidden();
 
     expect($issue->refresh()->status)->toBe('open');
 });
 
-test('resolving an issue notifies the managers and directors, but not the person who resolved it', function () {
+test('resolving and reopening an issue notifies the managers and directors, but not the person who did it', function () {
     Notification::fake();
 
     $inspection = Inspection::factory()->open()->create();
@@ -217,48 +214,55 @@ test('resolving an issue notifies the managers and directors, but not the person
 
     Livewire::actingAs($resolver)
         ->test(InspectionReview::class, ['inspection' => $inspection])
-        ->set('issueStatuses.'.$issue->id, 'resolved')
         ->set('issueNotes.'.$issue->id, 'Fixed')
-        ->call('saveIssue', $issue->id);
+        ->call('resolveIssue', $issue->id)
+        ->call('reopenIssue', $issue->id);
 
-    Notification::assertSentTo([$otherDirector, $manager], IssueStatusChanged::class);
+    Notification::assertSentToTimes($otherDirector, IssueStatusChanged::class, 2);
+    Notification::assertSentToTimes($manager, IssueStatusChanged::class, 2);
     Notification::assertNotSentTo([$resolver, $viewOnlyManager], IssueStatusChanged::class);
 });
 
-test('a live refresh refills an issue someone else resolved and keeps my unsaved typing', function () {
+test('resolving an issue that someone else already resolved changes nothing', function () {
+    Notification::fake();
+
     $director = User::factory()->regionalDirector()->create();
     $otherDirector = User::factory()->regionalDirector()->create();
     $inspection = Inspection::factory()->open()->create();
-    $resolvedByOther = addOpenIssue($inspection);
-    $changedByMe = addOpenIssue($inspection);
+    $issue = addOpenIssue($inspection);
 
     $page = Livewire::actingAs($director)
-        ->test(InspectionReview::class, ['inspection' => $inspection]);
+        ->test(InspectionReview::class, ['inspection' => $inspection])
+        ->set('issueNotes.'.$issue->id, 'My notes');
 
-    // I pick Resolved and type notes on one issue, but do not save yet.
-    $page->set('issueStatuses.'.$changedByMe->id, 'resolved')
-        ->set('issueNotes.'.$changedByMe->id, 'Half typed');
-
-    // Meanwhile someone else resolves the other issue.
-    $resolvedByOther->update([
+    // Meanwhile someone else resolves the issue.
+    $issue->update([
         'status' => 'resolved',
         'resolution_notes' => 'Fixed by the other director',
         'resolved_by' => $otherDirector->id,
         'resolved_at' => now(),
     ]);
 
-    $page->dispatch('pulse-changed')
-        ->assertSet('issueStatuses.'.$resolvedByOther->id, 'resolved')
-        ->assertSet('issueNotes.'.$resolvedByOther->id, 'Fixed by the other director')
-        ->assertSet('issueStatuses.'.$changedByMe->id, 'resolved')
-        ->assertSet('issueNotes.'.$changedByMe->id, 'Half typed');
+    $page->call('resolveIssue', $issue->id);
 
-    // Saving the refilled issue now changes nothing.
-    $page->call('saveIssue', $resolvedByOther->id);
+    $issue->refresh();
 
-    $resolvedByOther->refresh();
+    expect($issue->resolution_notes)->toBe('Fixed by the other director');
+    expect($issue->resolved_by)->toBe($otherDirector->id);
+    Notification::assertNothingSent();
+});
 
-    expect($resolvedByOther->status)->toBe('resolved');
-    expect($resolvedByOther->resolution_notes)->toBe('Fixed by the other director');
-    expect($resolvedByOther->resolved_by)->toBe($otherDirector->id);
+test('reopening an issue that someone else already reopened changes nothing', function () {
+    Notification::fake();
+
+    $director = User::factory()->regionalDirector()->create();
+    $inspection = Inspection::factory()->open()->create();
+    $issue = addOpenIssue($inspection);
+
+    Livewire::actingAs($director)
+        ->test(InspectionReview::class, ['inspection' => $inspection])
+        ->call('reopenIssue', $issue->id);
+
+    expect($issue->refresh()->status)->toBe('open');
+    Notification::assertNothingSent();
 });

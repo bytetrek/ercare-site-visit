@@ -5,6 +5,7 @@ namespace App\Livewire\Inspections;
 use App\Enums\UserRole;
 use App\Models\ChecklistSection;
 use App\Models\Inspection;
+use App\Models\Issue;
 use App\Models\User;
 use App\Notifications\IssueStatusChanged;
 use Flux\Flux;
@@ -26,26 +27,11 @@ class InspectionReview extends Component
     public Inspection $inspection;
 
     /**
-     * The Open / Resolved radio of each issue, keyed by issue id.
-     *
-     * @var array<int, string>
-     */
-    public array $issueStatuses = [];
-
-    /**
-     * The resolution notes field of each issue, keyed by issue id.
+     * The resolution notes box of each open issue, keyed by issue id.
      *
      * @var array<int, string>
      */
     public array $issueNotes = [];
-
-    /**
-     * The saved status of each issue when this page last loaded it, keyed by issue id.
-     * It tells when someone else resolved or reopened an issue.
-     *
-     * @var array<int, string>
-     */
-    public array $loadedIssueStatuses = [];
 
     public function mount(Inspection $inspection): void
     {
@@ -78,108 +64,123 @@ class InspectionReview extends Component
 
         abort_unless($canView, 403);
 
-        // Fill the Open / Resolved radio and the notes field of each issue.
+        // Every issue starts with an empty notes box.
         foreach ($inspection->issues as $issue) {
-            $this->issueStatuses[$issue->id] = $issue->status;
-            $this->issueNotes[$issue->id] = (string) $issue->resolution_notes;
-            $this->loadedIssueStatuses[$issue->id] = $issue->status;
+            $this->issueNotes[$issue->id] = '';
         }
     }
 
     /**
-     * The pulse says something changed. Livewire renders the report again
-     * after this method. When someone else resolved or reopened an issue,
-     * its radio and notes are filled again from the database, so a Save here
-     * cannot undo their change. Issues nobody else changed keep what was typed.
+     * The pulse says something changed. Nothing to do here:
+     * Livewire renders the report again after any method call.
      */
     #[On('pulse-changed')]
-    public function refreshReport(): void
-    {
-        $issues = $this->inspection->issues()->get();
-
-        foreach ($issues as $issue) {
-            if ($issue->status === $this->loadedIssueStatuses[$issue->id]) {
-                continue;
-            }
-
-            $this->issueStatuses[$issue->id] = $issue->status;
-            $this->issueNotes[$issue->id] = (string) $issue->resolution_notes;
-            $this->loadedIssueStatuses[$issue->id] = $issue->status;
-        }
-    }
+    public function refreshReport(): void {}
 
     /**
-     * Save one issue as open or resolved, then set the report's status to match.
+     * Mark one open issue as resolved, then set the report's status to match.
      */
-    public function saveIssue(int $issueId): void
+    public function resolveIssue(int $issueId): void
     {
-        $user = Auth::user();
-
         abort_unless($this->userCanInspect(), 403);
 
         $issue = $this->inspection->issues()->findOrFail($issueId);
 
+        // Someone else resolved it while this page was open.
+        if ($issue->status === 'resolved') {
+            Flux::toast(text: __('This issue was already resolved.'));
+
+            return;
+        }
+
         $this->validate([
-            'issueStatuses.'.$issueId => ['required', 'in:open,resolved'],
-            'issueNotes.'.$issueId => ['required_if:issueStatuses.'.$issueId.',resolved', 'max:2000'],
+            'issueNotes.'.$issueId => ['required', 'string', 'max:2000'],
         ], [
-            'issueNotes.'.$issueId.'.required_if' => __('Write the resolution notes before resolving the issue.'),
+            'issueNotes.'.$issueId.'.required' => __('Write the resolution notes before resolving the issue.'),
         ]);
 
-        $newStatus = $this->issueStatuses[$issueId];
-        $newNotes = trim($this->issueNotes[$issueId]);
+        // The issue and the report's status are saved together: both or none.
+        DB::transaction(function () use ($issue) {
+            $issue->status = 'resolved';
+            $issue->resolution_notes = trim($this->issueNotes[$issue->id]);
+            $issue->resolved_by = Auth::id();
+            $issue->resolved_at = now();
+            $issue->save();
 
-        // The status did not change: only the notes of a resolved issue can be edited.
-        if ($issue->status === $newStatus) {
-            if ($newStatus === 'resolved') {
-                $issue->resolution_notes = $newNotes;
-                $issue->save();
-            }
+            $this->saveReportStatus();
+        });
 
-            Flux::toast(variant: 'success', text: __('Issue saved.'));
+        $this->issueNotes[$issueId] = '';
+
+        $this->notifyStatusChanged($issue);
+
+        if ($this->inspection->status === 'closed') {
+            Flux::toast(variant: 'success', text: __('Issue resolved. The report is now closed.'));
+        } else {
+            Flux::toast(variant: 'success', text: __('Issue resolved.'));
+        }
+    }
+
+    /**
+     * Reopen one resolved issue, then set the report's status to match.
+     */
+    public function reopenIssue(int $issueId): void
+    {
+        abort_unless($this->userCanInspect(), 403);
+
+        $issue = $this->inspection->issues()->findOrFail($issueId);
+
+        // Someone else reopened it while this page was open.
+        if ($issue->status === 'open') {
+            Flux::toast(text: __('This issue was already reopened.'));
 
             return;
         }
 
         // The issue and the report's status are saved together: both or none.
-        DB::transaction(function () use ($issue, $newStatus, $newNotes, $user) {
-            if ($newStatus === 'resolved') {
-                $issue->resolution_notes = $newNotes;
-                $issue->resolved_by = $user->id;
-                $issue->resolved_at = now();
-            } else {
-                $issue->resolution_notes = null;
-                $issue->resolved_by = null;
-                $issue->resolved_at = null;
-            }
-
-            $issue->status = $newStatus;
+        DB::transaction(function () use ($issue) {
+            $issue->status = 'open';
+            $issue->resolution_notes = null;
+            $issue->resolved_by = null;
+            $issue->resolved_at = null;
             $issue->save();
 
-            $openIssueCount = $this->inspection->issues()->where('status', 'open')->count();
-
-            if ($openIssueCount === 0) {
-                $this->inspection->status = 'closed';
-                $this->inspection->closed_at = now();
-            } else {
-                $this->inspection->status = 'open';
-                $this->inspection->closed_at = null;
-            }
-
-            // Always a new updated_at, so the report's row flashes in the Inspections list.
-            $this->inspection->updated_at = now();
-            $this->inspection->save();
+            $this->saveReportStatus();
         });
 
-        $this->loadedIssueStatuses[$issueId] = $newStatus;
+        $this->notifyStatusChanged($issue);
 
-        // A reopened issue has no notes any more.
-        if ($newStatus === 'open') {
-            $this->issueNotes[$issueId] = '';
+        Flux::toast(variant: 'success', text: __('Issue reopened. The report is open.'));
+    }
+
+    /**
+     * Set the report to closed when no open issues are left, otherwise to open.
+     */
+    private function saveReportStatus(): void
+    {
+        $openIssueCount = $this->inspection->issues()->where('status', 'open')->count();
+
+        if ($openIssueCount === 0) {
+            $this->inspection->status = 'closed';
+            $this->inspection->closed_at = now();
+        } else {
+            $this->inspection->status = 'open';
+            $this->inspection->closed_at = null;
         }
 
-        // Who is told (the bell): the facility's active managers with inspect access and
-        // every active regional director. The person who saved the issue is left out.
+        // Always a new updated_at, so the report's row flashes in the Inspections list.
+        $this->inspection->updated_at = now();
+        $this->inspection->save();
+    }
+
+    /**
+     * Tell the bell of the facility's active managers with inspect access and of every
+     * active regional director. The person who changed the issue is left out.
+     */
+    private function notifyStatusChanged(Issue $issue): void
+    {
+        $user = Auth::user();
+
         $managers = $this->inspection->location->users()
             ->where('users.role', UserRole::FacilityManager)
             ->where('users.is_active', true)
@@ -195,14 +196,6 @@ class InspectionReview extends Component
         $recipients = $managers->concat($directors);
 
         Notification::send($recipients, new IssueStatusChanged($issue, $user));
-
-        if ($newStatus === 'open') {
-            Flux::toast(variant: 'success', text: __('Issue reopened. The report is open.'));
-        } elseif ($this->inspection->status === 'closed') {
-            Flux::toast(variant: 'success', text: __('Issue resolved. The report is now closed.'));
-        } else {
-            Flux::toast(variant: 'success', text: __('Issue resolved.'));
-        }
     }
 
     /**

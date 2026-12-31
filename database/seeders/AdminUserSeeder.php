@@ -9,7 +9,7 @@ use Illuminate\Database\Seeder;
 class AdminUserSeeder extends Seeder
 {
     /**
-     * Create (or update) the admin users.
+     * Create the admin users. Safe to run more than once.
      *
      * Admins sign in with Google, so they do not need a password.
      * Their real name is copied from Google the first time they sign in.
@@ -19,18 +19,26 @@ class AdminUserSeeder extends Seeder
         $adminEmails = [
             'bytetreklimited@gmail.com',
             'kkhan@ercare24.com',
+            'hannan@ercare24.com',
+            'fofiwe@ercare24.com',
+            'rraju@ercare24.com',
+            'webmaster@ercare24.com',
         ];
 
         foreach ($adminEmails as $email) {
-            // updateOrCreate keeps the seeder safe to run more than once.
-            User::updateOrCreate(
-                ['email' => $email],
-                [
-                    'name' => $email,
-                    'role' => UserRole::Admin,
-                    'is_active' => true,
-                ]
-            );
+            $user = User::where('email', $email)->first();
+
+            // A new admin gets the email as their name until Google fills in the real one.
+            // An existing user keeps their name.
+            if ($user === null) {
+                $user = new User;
+                $user->email = $email;
+                $user->name = $email;
+            }
+
+            $user->role = UserRole::Admin;
+            $user->is_active = true;
+            $user->save();
         }
     }
 }

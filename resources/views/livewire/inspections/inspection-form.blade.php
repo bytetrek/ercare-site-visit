@@ -8,13 +8,25 @@
     --}}
     <div
         class="mx-auto flex max-w-6xl flex-col gap-4"
+        data-start-section="{{ $firstUnfinishedSection }}"
         x-data="{
-            current: {{ Js::from($firstUnfinishedSection) }},
+            current: 0,
             openNote: null,
             changed: false,
             timer: null,
 
             init() {
+                // The section to open first is read once, when the page loads.
+                // It is not written inside x-data: a changed x-data would restart
+                // Alpine after a save and jump to another section.
+                const startSection = this.$el.dataset.startSection;
+
+                if (startSection === 'review') {
+                    this.current = 'review';
+                } else {
+                    this.current = Number(startSection);
+                }
+
                 this.timer = setInterval(() => this.autoSave(), 20000);
             },
 
@@ -60,6 +72,57 @@
                 this.$nextTick(() => question.scrollIntoView({ block: 'center' }));
             },
 
+            // Counted here in the browser, so the progress bar moves on every tap.
+            answeredCount() {
+                let count = 0;
+
+                for (const questionId in this.$wire.answers) {
+                    if (this.$wire.answers[questionId].answer) {
+                        count = count + 1;
+                    }
+                }
+
+                return count;
+            },
+
+            // The answered questions of one section, for its count in the section list.
+            sectionAnsweredCount(position) {
+                const questions = document.querySelectorAll('[data-question][data-section=\'' + position + '\']');
+                let count = 0;
+
+                for (const question of questions) {
+                    if (this.$wire.answers[question.dataset.questionId].answer) {
+                        count = count + 1;
+                    }
+                }
+
+                return count;
+            },
+
+            progressWidth() {
+                const total = {{ $totalQuestions }};
+
+                if (total === 0) {
+                    return 'width: 0%';
+                }
+
+                return 'width: ' + Math.round(this.answeredCount() / total * 100) + '%';
+            },
+
+            scrollUpIfNearBottom(event) {
+                const question = event.target.closest('[data-question]');
+                const top = question.getBoundingClientRect().top;
+
+                // Only a question in the bottom quarter of the screen scrolls.
+                if (top < window.innerHeight * 0.75) {
+                    return;
+                }
+
+                // Bring the question to the top of the screen: the ones above it are done.
+                // Its scroll-mt-16 class keeps it clear of the sticky progress bar.
+                this.$nextTick(() => question.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+            },
+
             warnBeforeClosing(event) {
                 if (this.changed) {
                     event.preventDefault();
@@ -80,35 +143,32 @@
             {{ __("You're offline. Keep answering: nothing is lost while this page stays open. Saving is off until you're back online.") }}
         </div>
 
-        {{-- Header: facility, date and progress --}}
-        <section class="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-lg border border-ink-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
-            <div class="min-w-0">
-                <div class="flex flex-wrap items-center gap-2">
-                    <flux:heading size="xl" level="1">{{ $inspection->location->name }}</flux:heading>
-                    <flux:badge size="sm" color="amber">{{ __('Draft') }}</flux:badge>
-                </div>
-                <flux:text class="mt-1">
-                    {{ $inspection->inspection_date->format('M j, Y') }} · {{ __('Evaluator') }}: {{ $inspection->user->name }}
-                </flux:text>
+        {{-- Header: facility and date. It scrolls away with the page. --}}
+        <section class="rounded-lg border border-ink-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="flex flex-wrap items-center gap-2">
+                <flux:heading size="xl" level="1">{{ $inspection->location->name }}</flux:heading>
+                <flux:badge size="sm" color="amber">{{ __('Draft') }}</flux:badge>
+            </div>
+            <flux:text class="mt-1">
+                {{ $inspection->inspection_date->format('M j, Y') }} · {{ __('Evaluator') }}: {{ $inspection->user->name }}
+            </flux:text>
+        </section>
+
+        {{-- Progress: a slim bar that stays at the top of the screen while scrolling --}}
+        <section class="sticky top-0 z-10 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-lg border border-ink-200 bg-white px-4 py-2 text-xs shadow-sm dark:border-zinc-700 dark:bg-zinc-900">
+            <span class="font-semibold tabular-nums text-ink-600 dark:text-zinc-300">
+                <span x-text="answeredCount()">{{ $answeredCount }}</span>
+                {{ __('of :total answered', ['total' => $totalQuestions]) }}
+            </span>
+
+            {{-- On phones the bar sits on its own line, under the count and the link --}}
+            <div class="order-last h-2 w-full rounded-full bg-ink-100 sm:order-none sm:w-auto sm:flex-1 dark:bg-zinc-700">
+                <div class="h-2 rounded-full bg-brand-500 transition-all" x-bind:style="progressWidth()"></div>
             </div>
 
-            <div class="w-full sm:ml-auto sm:w-72">
-                <div class="flex justify-between text-xs font-semibold text-ink-500 dark:text-zinc-400">
-                    <span>{{ __('Progress') }}</span>
-                    <span class="tabular-nums">{{ __(':answered of :total answered', ['answered' => $answeredCount, 'total' => $totalQuestions]) }}</span>
-                </div>
-                <div class="mt-1.5 h-2 rounded-full bg-ink-100 dark:bg-zinc-700">
-                    @if ($totalQuestions > 0)
-                        <div class="h-2 rounded-full bg-brand-500 transition-all" style="width: {{ round($answeredCount / $totalQuestions * 100) }}%"></div>
-                    @endif
-                </div>
-                <div class="mt-2 flex items-center justify-between gap-2 text-xs">
-                    <span class="text-ink-400">{{ __('Updates on each save') }}</span>
-                    <button type="button" @click="jumpToNextUnanswered()" class="font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">
-                        {{ __('Jump to next unanswered') }}
-                    </button>
-                </div>
-            </div>
+            <button type="button" @click="jumpToNextUnanswered()" class="ml-auto font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">
+                {{ __('Jump to next unanswered') }}
+            </button>
         </section>
 
         <div class="grid gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
@@ -137,7 +197,7 @@
                             <span title="{{ __('No answers that will create an issue') }}" class="rounded-full bg-rose-100 px-1.5 text-[11px] font-bold tabular-nums text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">{{ $section['issueCount'] }}</span>
                         @endif
 
-                        <span class="text-[11px] tabular-nums text-ink-400">{{ $section['answeredCount'] }}/{{ $section['questionCount'] }}</span>
+                        <span class="text-[11px] tabular-nums text-ink-400"><span x-text="sectionAnsweredCount({{ $loop->index }})">{{ $section['answeredCount'] }}</span>/{{ $section['questionCount'] }}</span>
                     </button>
                 @endforeach
 
@@ -173,7 +233,7 @@
                                 <flux:heading size="lg" level="2">{{ $section['name'] }}</flux:heading>
                             </div>
 
-                            <flux:button size="sm" class="ml-auto" wire:click="markUnanswered({{ $section['id'] }})" @click="changed = false" wire:offline.attr="disabled">
+                            <flux:button size="sm" variant="outline" icon="check-circle" class="ml-auto border-emerald-600! bg-transparent! text-emerald-700! shadow-none! hover:bg-emerald-600! hover:text-white! dark:border-emerald-500! dark:text-emerald-400! dark:hover:bg-emerald-600! dark:hover:text-white!" wire:click="markUnanswered({{ $section['id'] }})" @click="changed = false" wire:offline.attr="disabled">
                                 @if ($section['defaultAnswer'] === 'no')
                                     {{ __('Mark unanswered as No') }}
                                 @else
@@ -201,9 +261,10 @@
                                     <div
                                         wire:key="question-{{ $row['id'] }}"
                                         data-question
+                                        data-question-id="{{ $row['id'] }}"
                                         data-section="{{ $loop->parent->index }}"
                                         @class([
-                                            'px-4 py-3',
+                                            'scroll-mt-16 px-4 py-3',
                                             'has-[input[value=no]:checked]:bg-rose-50/70 dark:has-[input[value=no]:checked]:bg-rose-900/20' => $row['createsIssue'],
                                         ])
                                     >
@@ -221,7 +282,7 @@
 
                                             <div class="flex items-center gap-2 pl-11 sm:pl-0">
                                                 {{-- Radio buttons drawn as a button group: the radio itself is hidden --}}
-                                                <div class="inline-flex rounded-lg bg-ink-100 p-0.5 dark:bg-zinc-800" role="radiogroup" aria-label="{{ __('Answer for :question', ['question' => $row['text']]) }}">
+                                                <div class="inline-flex rounded-lg bg-ink-100 p-0.5 dark:bg-zinc-800" role="radiogroup" x-on:change="scrollUpIfNearBottom($event)" aria-label="{{ __('Answer for :question', ['question' => $row['text']]) }}">
                                                     @foreach ($answerOptions as $option)
                                                         <label wire:key="answer-{{ $row['id'] }}-{{ $option['value'] }}" class="cursor-pointer">
                                                             <input

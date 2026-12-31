@@ -86,20 +86,18 @@
                         </div>
 
                         @if ($canInspect)
-                            <div class="mt-3 flex flex-col gap-2 rounded-lg bg-ink-50 p-3 dark:bg-zinc-800/60">
-                                <flux:radio.group
-                                    wire:model="issueStatuses.{{ $issue->id }}"
-                                    variant="segmented"
-                                    size="sm"
-                                    class="w-fit"
-                                    :aria-label="__('Status of :issue', ['issue' => $issue->description])"
-                                >
-                                    <flux:radio value="open">{{ __('Open') }}</flux:radio>
-                                    <flux:radio value="resolved">{{ __('Resolved') }}</flux:radio>
-                                </flux:radio.group>
-
-                                {{-- The notes are only asked for when Resolved is picked. --}}
-                                <div x-show="$wire.issueStatuses[{{ $issue->id }}] === 'resolved'" x-cloak>
+                            @if ($issue->status === 'resolved')
+                                <div class="mt-2">
+                                    <flux:button
+                                        size="xs"
+                                        wire:click="reopenIssue({{ $issue->id }})"
+                                        wire:confirm="{{ __('Reopen this issue? Its notes will be cleared.') }}"
+                                    >
+                                        {{ __('Reopen') }}
+                                    </flux:button>
+                                </div>
+                            @else
+                                <div class="mt-3 flex flex-col gap-2 rounded-lg bg-ink-50 p-3 dark:bg-zinc-800/60">
                                     <flux:textarea
                                         wire:model="issueNotes.{{ $issue->id }}"
                                         rows="2"
@@ -108,12 +106,20 @@
                                         :aria-label="__('Resolution notes for :issue', ['issue' => $issue->description])"
                                     />
                                     <flux:error name="issueNotes.{{ $issue->id }}" />
-                                </div>
 
-                                <div>
-                                    <flux:button size="sm" variant="primary" wire:click="saveIssue({{ $issue->id }})">{{ __('Save') }}</flux:button>
+                                    <div>
+                                        <flux:button
+                                            size="sm"
+                                            variant="primary"
+                                            color="emerald"
+                                            icon="check"
+                                            wire:click="resolveIssue({{ $issue->id }})"
+                                        >
+                                            {{ __('Mark resolved') }}
+                                        </flux:button>
+                                    </div>
                                 </div>
-                            </div>
+                            @endif
                         @endif
                     </li>
                 @endforeach
