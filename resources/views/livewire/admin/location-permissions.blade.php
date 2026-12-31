@@ -78,17 +78,17 @@
                                 <flux:table.cell align="center" wire:key="cell-{{ $manager->id }}-{{ $location->id }}">
                                     <flux:button.group class="w-fit">
                                         @if ($access[$manager->id][$location->id]['canInspect'])
-                                            <flux:button size="xs" variant="primary" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
+                                            <flux:button size="sm" variant="primary" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
                                         @elseif ($access[$manager->id][$location->id]['canView'])
-                                            <flux:button size="xs" variant="filled" color="sky" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
+                                            <flux:button size="sm" variant="filled" color="sky" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
                                         @else
-                                            <flux:button size="xs" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
+                                            <flux:button size="sm" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
                                         @endif
 
                                         @if ($access[$manager->id][$location->id]['canInspect'])
-                                            <flux:button size="xs" variant="primary" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>
+                                            <flux:button size="sm" variant="primary" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>
                                         @else
-                                            <flux:button size="xs" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>
+                                            <flux:button size="sm" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>
                                         @endif
                                     </flux:button.group>
                                 </flux:table.cell>

@@ -26,7 +26,8 @@
                     <flux:table.column>{{ __('City') }}</flux:table.column>
                     <flux:table.column>{{ __('Status') }}</flux:table.column>
                     <flux:table.column align="end">{{ __('Managers') }}</flux:table.column>
-                    <flux:table.column><span class="sr-only">{{ __('Actions') }}</span></flux:table.column>
+                    {{-- "relative" keeps the hidden label inside the table, so it can't make the page scroll sideways --}}
+                    <flux:table.column class="relative"><span class="sr-only">{{ __('Actions') }}</span></flux:table.column>
                 </flux:table.columns>
 
                 <flux:table.rows>
@@ -60,10 +61,10 @@
 
                             <flux:table.cell align="end">
                                 <div class="flex justify-end gap-1">
-                                    <flux:button size="xs" variant="ghost" icon="pencil-square" wire:click="editFacility({{ $location->id }})">
+                                    <flux:button size="sm" variant="ghost" icon="pencil-square" wire:click="editFacility({{ $location->id }})">
                                         {{ __('Edit') }}
                                     </flux:button>
-                                    <flux:button size="xs" variant="ghost" wire:click="toggleActive({{ $location->id }})">
+                                    <flux:button size="sm" variant="ghost" wire:click="toggleActive({{ $location->id }})">
                                         {{ $location->is_active ? __('Deactivate') : __('Activate') }}
                                     </flux:button>
                                 </div>

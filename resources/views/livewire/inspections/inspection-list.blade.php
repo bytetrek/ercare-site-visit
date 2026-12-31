@@ -30,8 +30,8 @@
         </flux:button>
     </div>
 
-    {{-- Filters --}}
-    <div class="grid grid-cols-2 gap-3 rounded-lg border border-ink-200 bg-white p-4 md:grid-cols-6 dark:border-zinc-700 dark:bg-zinc-900">
+    {{-- Filters: stacked on phones, 3 per row on tablets, one row on desktop --}}
+    <div class="grid grid-cols-2 gap-3 rounded-lg border border-ink-200 bg-white p-4 md:grid-cols-3 lg:grid-cols-6 dark:border-zinc-700 dark:bg-zinc-900">
         <div class="col-span-2 md:col-span-1">
             <flux:select wire:model.live="facility" :label="__('Facility')" size="sm" class="data-loading:opacity-50">
                 <flux:select.option value="">{{ __('All facilities') }}</flux:select.option>
@@ -58,9 +58,14 @@
             </flux:select>
         </div>
 
-        <flux:input type="date" wire:model.live="from" :label="__('From')" size="sm" />
+        {{-- A date box can't shrink to half a phone's width, so each one gets its own row there --}}
+        <div class="col-span-2 md:col-span-1">
+            <flux:input type="date" wire:model.live="from" :label="__('From')" size="sm" />
+        </div>
 
-        <flux:input type="date" wire:model.live="to" :label="__('To')" size="sm" />
+        <div class="col-span-2 md:col-span-1">
+            <flux:input type="date" wire:model.live="to" :label="__('To')" size="sm" />
+        </div>
 
         <div class="col-span-2 flex items-end md:col-span-1">
             <flux:button size="sm" class="w-full" wire:click="clearFilters">{{ __('Clear filters') }}</flux:button>
@@ -89,7 +94,8 @@
                         <flux:table.column>{{ __('Evaluator') }}</flux:table.column>
                         <flux:table.column>{{ __('Status') }}</flux:table.column>
                         <flux:table.column>{{ __('Issues') }}</flux:table.column>
-                        <flux:table.column>{{ __('Submitted') }}</flux:table.column>
+                        {{-- Left out on tablets, so the table fits without scrolling sideways --}}
+                        <flux:table.column class="hidden lg:table-cell">{{ __('Submitted') }}</flux:table.column>
                         <flux:table.column></flux:table.column>
                     </flux:table.columns>
 
@@ -113,7 +119,8 @@
                                     >{{ $inspection->location->name }}</a>
                                 </flux:table.cell>
 
-                                <flux:table.cell>{{ $inspection->user->name }}</flux:table.cell>
+                                {{-- A long name is cut off with "…" so the table still fits on a tablet --}}
+                                <flux:table.cell class="max-w-40 truncate">{{ $inspection->user->name }}</flux:table.cell>
 
                                 <flux:table.cell>
                                     @if ($inspection->status === 'closed')
@@ -131,11 +138,11 @@
                                     @endif
                                 </flux:table.cell>
 
-                                <flux:table.cell class="tabular-nums text-ink-500 dark:text-zinc-400">{{ $inspection->submitted_at->format('M j, g:i A') }}</flux:table.cell>
+                                <flux:table.cell class="hidden tabular-nums text-ink-500 lg:table-cell dark:text-zinc-400">{{ $inspection->submitted_at->format('M j, g:i A') }}</flux:table.cell>
 
                                 <flux:table.cell align="end">
                                     <flux:button
-                                        size="xs"
+                                        size="sm"
                                         icon:trailing="arrow-right"
                                         :href="route('inspections.show', $inspection)"
                                         wire:navigate.hover

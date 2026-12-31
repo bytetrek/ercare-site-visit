@@ -46,7 +46,8 @@
                 <flux:table.column>{{ __('Role') }}</flux:table.column>
                 <flux:table.column>{{ __('Facilities') }}</flux:table.column>
                 <flux:table.column>{{ __('Access') }}</flux:table.column>
-                <flux:table.column><span class="sr-only">{{ __('Edit') }}</span></flux:table.column>
+                {{-- "relative" keeps the hidden label inside the table, so it can't make the page scroll sideways --}}
+                <flux:table.column class="relative"><span class="sr-only">{{ __('Edit') }}</span></flux:table.column>
             </flux:table.columns>
 
             <flux:table.rows>
@@ -74,7 +75,7 @@
 
                         <flux:table.cell>
                             <flux:select
-                                size="xs"
+                                size="sm"
                                 class="w-auto! data-loading:opacity-50"
                                 wire:change="changeRole({{ $user->id }}, $event.target.value)"
                                 :disabled="$isMe"
@@ -120,7 +121,7 @@
                         </flux:table.cell>
 
                         <flux:table.cell align="end">
-                            <flux:button size="xs" variant="ghost" icon="pencil-square" wire:click="editUser({{ $user->id }})">
+                            <flux:button size="sm" variant="ghost" icon="pencil-square" wire:click="editUser({{ $user->id }})">
                                 {{ __('Edit') }}
                             </flux:button>
                         </flux:table.cell>

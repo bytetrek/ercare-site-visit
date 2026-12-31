@@ -14,5 +14,5 @@
 >
     <flux:badge size="sm" color="amber" icon="exclamation-triangle" x-cloak x-show="stale">{{ __('Stale') }}</flux:badge>
 
-    <flux:button size="xs" icon="arrow-path" x-cloak x-show="stale" x-on:click="reconnect()">{{ __('Reconnect') }}</flux:button>
+    <flux:button size="sm" icon="arrow-path" x-cloak x-show="stale" x-on:click="reconnect()">{{ __('Reconnect') }}</flux:button>
 </div>

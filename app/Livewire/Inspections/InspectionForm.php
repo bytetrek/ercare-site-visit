@@ -292,6 +292,10 @@ class InspectionForm extends Component
 
         // 'touch' => false: saving a draft must not refresh everyone's live lists.
         $this->inspection->save(['touch' => false]);
+
+        // Tells the page the answers are in the database. Only now does the
+        // browser stop warning about unsaved answers.
+        $this->dispatch('draft-saved');
     }
 
     /**

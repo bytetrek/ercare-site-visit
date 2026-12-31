@@ -91,6 +91,22 @@ test('saveDraft stores the answers, the explanations and the notes', function ()
     expect(Issue::count())->toBe(0);
 });
 
+test('saveDraft and markUnanswered tell the page when the answers are saved', function () {
+    $user = User::factory()->regionalDirector()->create();
+    $inspection = Inspection::factory()->create(['user_id' => $user->id]);
+    $question = InspectionQuestion::factory()->create(['inspection_id' => $inspection->id]);
+
+    Livewire::actingAs($user)
+        ->test(InspectionForm::class, ['inspection' => $inspection])
+        ->call('saveDraft')
+        ->assertDispatched('draft-saved');
+
+    Livewire::actingAs($user)
+        ->test(InspectionForm::class, ['inspection' => $inspection])
+        ->call('markUnanswered', $question->checklist_section_id)
+        ->assertDispatched('draft-saved');
+});
+
 test('markUnanswered fills in the unanswered questions of one section only', function () {
     $user = User::factory()->regionalDirector()->create();
     $inspection = Inspection::factory()->create(['user_id' => $user->id]);

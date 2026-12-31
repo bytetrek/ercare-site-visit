@@ -89,7 +89,7 @@
                             @if ($issue->status === 'resolved')
                                 <div class="mt-2">
                                     <flux:button
-                                        size="xs"
+                                        size="sm"
                                         wire:click="reopenIssue({{ $issue->id }})"
                                         wire:confirm="{{ __('Reopen this issue? Its notes will be cleared.') }}"
                                     >

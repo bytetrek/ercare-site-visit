@@ -5,14 +5,18 @@
         current  = the section on screen (0, 1, 2… or 'review')
         openNote = id of the question whose note was opened with the pencil button
         changed  = something was answered or typed since the last save
+        changedDuringSave = something was answered or typed after a save was sent,
+                            so that save does not include it
     --}}
     <div
         class="mx-auto flex max-w-6xl flex-col gap-4"
         data-start-section="{{ $firstUnfinishedSection }}"
+        data-report-url="{{ route('inspections.show', $inspection) }}"
         x-data="{
             current: 0,
             openNote: null,
             changed: false,
+            changedDuringSave: false,
             timer: null,
 
             init() {
@@ -36,9 +40,29 @@
 
             autoSave() {
                 if (this.changed && navigator.onLine) {
-                    this.changed = false;
+                    this.saveStarted();
                     this.$wire.saveDraft(true);
                 }
+            },
+
+            answerChanged() {
+                this.changed = true;
+                this.changedDuringSave = true;
+            },
+
+            // Called when a save is sent to the server.
+            saveStarted() {
+                this.changedDuringSave = false;
+            },
+
+            // Called when the server confirms the save ('draft-saved').
+            // If the save fails, this never runs and the warning stays on.
+            draftSaved() {
+                if (this.changedDuringSave) {
+                    return;
+                }
+
+                this.changed = false;
             },
 
             show(position) {
@@ -130,12 +154,19 @@
             },
 
             warnBeforeNavigating(event) {
+                // After a submit the server sends the browser to the report.
+                // The answers are saved by then, so there is nothing to warn about.
+                if (event.detail.url.href === this.$el.dataset.reportUrl) {
+                    return;
+                }
+
                 if (this.changed && ! confirm('You have unsaved answers. Leave without saving?')) {
                     event.preventDefault();
                 }
             },
         }"
-        x-on:input="changed = true"
+        x-on:input="answerChanged()"
+        x-on:draft-saved.window="draftSaved()"
         x-on:beforeunload.window="warnBeforeClosing($event)"
         x-on:livewire:navigate.document="warnBeforeNavigating($event)"
     >
@@ -166,7 +197,7 @@
                 <div class="h-2 rounded-full bg-brand-500 transition-all" x-bind:style="progressWidth()"></div>
             </div>
 
-            <button type="button" @click="jumpToNextUnanswered()" class="ml-auto font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">
+            <button type="button" @click="jumpToNextUnanswered()" class="ml-auto py-2 font-semibold text-brand-700 underline underline-offset-2 dark:text-brand-300">
                 {{ __('Jump to next unanswered') }}
             </button>
         </section>
@@ -205,7 +236,7 @@
                 <button
                     type="button"
                     wire:click="saveDraft(true)"
-                    @click="show('review'); changed = false"
+                    @click="show('review'); saveStarted()"
                     class="flex shrink-0 items-center gap-2 rounded-lg border px-3 py-2 text-left text-sm font-semibold lg:w-full"
                     :class="current === 'review'
                         ? 'border-ink-900 bg-ink-900 text-white dark:border-white dark:bg-white dark:text-ink-900'
@@ -233,7 +264,7 @@
                                 <flux:heading size="lg" level="2">{{ $section['name'] }}</flux:heading>
                             </div>
 
-                            <flux:button size="sm" variant="outline" icon="check-circle" class="ml-auto border-emerald-600! bg-transparent! text-emerald-700! shadow-none! hover:bg-emerald-600! hover:text-white! dark:border-emerald-500! dark:text-emerald-400! dark:hover:bg-emerald-600! dark:hover:text-white!" wire:click="markUnanswered({{ $section['id'] }})" @click="changed = false" wire:offline.attr="disabled">
+                            <flux:button size="sm" variant="outline" icon="check-circle" class="ml-auto border-emerald-600! bg-transparent! text-emerald-700! shadow-none! hover:bg-emerald-600! hover:text-white! dark:border-emerald-500! dark:text-emerald-400! dark:hover:bg-emerald-600! dark:hover:text-white!" wire:click="markUnanswered({{ $section['id'] }})" @click="saveStarted()" wire:offline.attr="disabled">
                                 @if ($section['defaultAnswer'] === 'no')
                                     {{ __('Mark unanswered as No') }}
                                 @else
@@ -292,13 +323,12 @@
                                                                 wire:model="answers.{{ $row['id'] }}.answer"
                                                                 class="peer sr-only"
                                                             >
-                                                            <span class="block min-w-13 rounded-md px-2.5 py-2 text-center text-xs font-bold text-ink-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 dark:text-zinc-400 {{ $option['chosenClass'] }}">{{ $option['label'] }}</span>
+                                                            <span class="grid min-h-11 min-w-14 place-items-center rounded-md px-3 text-sm font-bold text-ink-500 peer-focus-visible:ring-2 peer-focus-visible:ring-brand-500 dark:text-zinc-400 {{ $option['chosenClass'] }}">{{ $option['label'] }}</span>
                                                         </label>
                                                     @endforeach
                                                 </div>
 
                                                 <flux:button
-                                                    size="sm"
                                                     variant="ghost"
                                                     icon="pencil-square"
                                                     @click="openNote = {{ $row['id'] }}"
@@ -343,7 +373,7 @@
                             @endif
 
                             @if ($loop->last)
-                                <flux:button size="sm" variant="filled" icon:trailing="arrow-right" wire:click="saveDraft(true)" @click="show('review'); changed = false">
+                                <flux:button size="sm" variant="filled" icon:trailing="arrow-right" wire:click="saveDraft(true)" @click="show('review'); saveStarted()">
                                     {{ __('Review & submit') }}
                                 </flux:button>
                             @else
@@ -450,19 +480,26 @@
         <div class="sticky bottom-0 z-10 -mx-4 -mb-4 border-t border-ink-200 bg-white/95 px-4 py-3 backdrop-blur lg:-mx-6 lg:-mb-6 lg:px-6 dark:border-zinc-700 dark:bg-zinc-800/95">
             <div class="mx-auto flex max-w-6xl items-center gap-3">
                 <span class="min-w-0 flex-1 truncate text-sm text-ink-500 dark:text-zinc-400">
-                    <span x-show="changed">{{ __('Unsaved answers · auto-saves every 20s') }}</span>
-                    <span x-show="! changed">{{ __('All answers saved') }}</span>
+                    {{-- Phones only have room for one word here --}}
+                    <span x-show="changed">
+                        <span class="sm:hidden">{{ __('Unsaved') }}</span>
+                        <span class="hidden sm:inline">{{ __('Unsaved answers · auto-saves every 20s') }}</span>
+                    </span>
+                    <span x-show="! changed">
+                        <span class="sm:hidden">{{ __('Saved') }}</span>
+                        <span class="hidden sm:inline">{{ __('All answers saved') }}</span>
+                    </span>
                 </span>
 
-                <flux:button wire:click="saveDraft" @click="changed = false" wire:offline.attr="disabled">
+                <flux:button wire:click="saveDraft" @click="saveStarted()" wire:offline.attr="disabled">
                     {{ __('Save draft') }}
                 </flux:button>
 
-                <flux:button x-show="current !== 'review'" variant="primary" wire:click="saveDraft(true)" @click="show('review'); changed = false">
+                <flux:button x-show="current !== 'review'" variant="primary" wire:click="saveDraft(true)" @click="show('review'); saveStarted()">
                     {{ __('Review & submit') }}
                 </flux:button>
 
-                <flux:button x-show="current === 'review'" x-cloak variant="primary" wire:click="submit" @click="changed = false" wire:offline.attr="disabled">
+                <flux:button x-show="current === 'review'" x-cloak variant="primary" wire:click="submit" @click="saveStarted()" wire:offline.attr="disabled">
                     {{ __('Submit report') }}
                 </flux:button>
             </div>

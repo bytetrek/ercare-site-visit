@@ -18,7 +18,7 @@
                 <flux:heading>{{ __('Notifications') }}</flux:heading>
 
                 @if ($unreadCount > 0)
-                    <flux:button size="xs" variant="ghost" wire:click="markAllAsRead">{{ __('Mark all as read') }}</flux:button>
+                    <flux:button size="sm" variant="ghost" wire:click="markAllAsRead">{{ __('Mark all as read') }}</flux:button>
                 @endif
             </div>
 

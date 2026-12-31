@@ -114,7 +114,7 @@
                                                 </form>
                                             </div>
 
-                                            <div x-show="rewording !== {{ $question->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
+                                            <div x-show="rewording !== {{ $question->id }}" class="flex flex-wrap items-center gap-0.5 pl-10 sm:gap-1 sm:pl-0">
                                                 @if (! $isGroup)
                                                     @if ($question->creates_issue)
                                                         <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $question->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
@@ -123,11 +123,11 @@
                                                     @endif
                                                 @endif
 
-                                                <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $question->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
-                                                <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $question->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
-                                                <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $question->id }}; rewordText = {{ Js::from($question->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $question->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
-                                                <flux:button size="xs" variant="ghost" icon="plus" @click="addingSubTo = {{ $question->id }}; subText = ''; rewording = null" title="{{ __('Add sub-item') }}" :aria-label="__('Add sub-item')" />
-                                                <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $question->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
+                                                <flux:button size="sm" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $question->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
+                                                <flux:button size="sm" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $question->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
+                                                <flux:button size="sm" variant="ghost" icon="pencil-square" @click="rewording = {{ $question->id }}; rewordText = {{ Js::from($question->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $question->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
+                                                <flux:button size="sm" variant="ghost" icon="plus" @click="addingSubTo = {{ $question->id }}; subText = ''; rewording = null" title="{{ __('Add sub-item') }}" :aria-label="__('Add sub-item')" />
+                                                <flux:button size="sm" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $question->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
                                             </div>
                                         </div>
 
@@ -156,17 +156,17 @@
                                                     </form>
                                                 </div>
 
-                                                <div x-show="rewording !== {{ $subQuestion->id }}" class="flex flex-wrap items-center gap-1 pl-10 sm:pl-0">
+                                                <div x-show="rewording !== {{ $subQuestion->id }}" class="flex flex-wrap items-center gap-0.5 pl-10 sm:gap-1 sm:pl-0">
                                                     @if ($subQuestion->creates_issue)
                                                         <flux:badge as="button" size="sm" color="rose" wire:click="toggleCreatesIssue({{ $subQuestion->id }})" title="{{ __('Click to make this info only') }}">{{ __('Creates issue') }}</flux:badge>
                                                     @else
                                                         <flux:badge as="button" size="sm" color="sky" wire:click="toggleCreatesIssue({{ $subQuestion->id }})" title="{{ __('Click so a No answer creates an issue') }}">{{ __('Info only') }}</flux:badge>
                                                     @endif
 
-                                                    <flux:button size="xs" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $subQuestion->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
-                                                    <flux:button size="xs" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $subQuestion->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
-                                                    <flux:button size="xs" variant="ghost" icon="pencil-square" @click="rewording = {{ $subQuestion->id }}; rewordText = {{ Js::from($subQuestion->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $subQuestion->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
-                                                    <flux:button size="xs" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $subQuestion->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
+                                                    <flux:button size="sm" variant="ghost" icon="chevron-up" wire:click="moveQuestion({{ $subQuestion->id }}, 'up')" :disabled="$loop->first" title="{{ __('Move up') }}" :aria-label="__('Move up')" />
+                                                    <flux:button size="sm" variant="ghost" icon="chevron-down" wire:click="moveQuestion({{ $subQuestion->id }}, 'down')" :disabled="$loop->last" title="{{ __('Move down') }}" :aria-label="__('Move down')" />
+                                                    <flux:button size="sm" variant="ghost" icon="pencil-square" @click="rewording = {{ $subQuestion->id }}; rewordText = {{ Js::from($subQuestion->text) }}; addingSubTo = null; $nextTick(() => $refs.reword{{ $subQuestion->id }}.focus())" title="{{ __('Reword') }}" :aria-label="__('Reword')" />
+                                                    <flux:button size="sm" variant="ghost" icon="archive-box" wire:click="retireQuestion({{ $subQuestion->id }})" title="{{ __('Retire') }}" :aria-label="__('Retire')" />
                                                 </div>
                                             </div>
                                         @endforeach
@@ -225,7 +225,7 @@
                                                         ({{ __('with :count sub-items', ['count' => $question->subQuestions->count()]) }})
                                                     @endif
                                                 </span>
-                                                <flux:button size="xs" wire:click="restoreQuestion({{ $question->id }})">{{ __('Restore') }}</flux:button>
+                                                <flux:button size="sm" wire:click="restoreQuestion({{ $question->id }})">{{ __('Restore') }}</flux:button>
                                             </li>
                                         @else
                                             @foreach ($question->subQuestions as $subQuestion)
@@ -234,7 +234,7 @@
                                                         <span class="min-w-0 flex-1 text-sm text-ink-500 line-through dark:text-zinc-400">
                                                             {{ $question->text }}: {{ $subQuestion->text }}
                                                         </span>
-                                                        <flux:button size="xs" wire:click="restoreQuestion({{ $subQuestion->id }})">{{ __('Restore') }}</flux:button>
+                                                        <flux:button size="sm" wire:click="restoreQuestion({{ $subQuestion->id }})">{{ __('Restore') }}</flux:button>
                                                     </li>
                                                 @endif
                                             @endforeach
