@@ -58,7 +58,7 @@
                     <flux:table.row :key="$user->id">
                         <flux:table.cell>
                             <div @class(['flex items-center gap-2.5', 'opacity-60' => ! $user->is_active])>
-                                <flux:avatar circle size="xs" :name="$user->name" :initials="$user->initials()" color="auto" :color:seed="$user->id" />
+                                <flux:avatar circle size="xs" :name="$user->name" color="auto" :color:seed="$user->id" />
 
                                 <div class="min-w-0">
                                     <div class="font-semibold text-ink-900 dark:text-white">
@@ -87,15 +87,15 @@
                         </flux:table.cell>
 
                         <flux:table.cell class="whitespace-normal">
-                            @if ($user->seesAllFacilities())
+                            @if ($seesAllFacilities[$user->id])
                                 <span class="text-ink-500 dark:text-zinc-400">{{ __('All facilities') }}</span>
                             @else
-                                @php
-                                    $facilities = $this->facilitySummary($user);
-                                @endphp
-
                                 <flux:link :href="route('admin.access')" variant="subtle" wire:navigate>
-                                    {{ $facilities !== '' ? $facilities : __('None yet: set in Facility access') }}
+                                    @if ($facilitySummaries[$user->id] !== '')
+                                        {{ $facilitySummaries[$user->id] }}
+                                    @else
+                                        {{ __('None yet: set in Facility access') }}
+                                    @endif
                                 </flux:link>
                             @endif
                         </flux:table.cell>

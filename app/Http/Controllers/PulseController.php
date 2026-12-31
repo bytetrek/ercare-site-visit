@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Enums\UserRole;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -22,11 +24,19 @@ class PulseController extends Controller
             abort(404);
         }
 
+        // Admins and regional directors see every facility.
+        // A facility manager sees the facilities they were given view access to.
+        if ($user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector) {
+            $facilities = Location::orderBy('name')->get();
+        } else {
+            $facilities = $user->locations()->wherePivot('can_view', true)->get();
+        }
+
         // A facility's version is the time it last changed, in milliseconds.
         // Saving an inspection or an issue bumps it (see $touches on those models).
         $versions = [];
 
-        foreach ($user->visibleFacilities() as $facility) {
+        foreach ($facilities as $facility) {
             $versions[$facility->id] = $facility->updated_at->getTimestampMs();
         }
 

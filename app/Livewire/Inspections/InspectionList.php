@@ -2,7 +2,9 @@
 
 namespace App\Livewire\Inspections;
 
+use App\Enums\UserRole;
 use App\Models\Inspection;
+use App\Models\Location;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
@@ -76,7 +78,15 @@ class InspectionList extends Component
     public function render(): View
     {
         $user = Auth::user();
-        $facilities = $user->visibleFacilities();
+
+        // Admins and regional directors see every facility, also the inactive ones.
+        // A facility manager sees the facilities they were given view access to.
+        if ($user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector) {
+            $facilities = Location::orderBy('name')->get();
+        } else {
+            $facilities = $user->locations()->wherePivot('can_view', true)->get();
+        }
+
         $facilityIds = $facilities->pluck('id');
 
         $query = Inspection::with(['location', 'user'])

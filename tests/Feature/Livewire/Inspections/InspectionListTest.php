@@ -35,7 +35,7 @@ test('the list shows submitted reports only, not drafts', function () {
 test("a facility manager does not see another facility's reports", function () {
     $manager = User::factory()->create();
     $ownLocation = Location::factory()->create();
-    $manager->setFacilityAccess($ownLocation, true, false);
+    $manager->locations()->attach($ownLocation, ['can_view' => true, 'can_inspect' => false]);
 
     $ownReport = Inspection::factory()->open()->create(['location_id' => $ownLocation->id]);
     $otherReport = Inspection::factory()->open()->create();
@@ -109,3 +109,18 @@ test('a report that changed since the last render is highlighted', function () {
         ->dispatch('pulse-changed')
         ->assertDispatched('reports-changed', ids: [$inspection->id]);
 });
+
+test('admins and regional directors also see the reports of an inactive facility', function (string $role) {
+    $user = User::factory()->{$role}()->create();
+    $location = Location::factory()->inactive()->create();
+    $report = Inspection::factory()->open()->create(['location_id' => $location->id]);
+
+    Livewire::actingAs($user)
+        ->test(InspectionList::class)
+        ->assertViewHas('inspections', function ($inspections) use ($report) {
+            return $inspections->pluck('id')->all() === [$report->id];
+        });
+})->with([
+    'admin' => 'admin',
+    'regional director' => 'regionalDirector',
+]);

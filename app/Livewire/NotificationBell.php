@@ -5,6 +5,7 @@ namespace App\Livewire;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\URL;
 use Livewire\Attributes\On;
 use Livewire\Component;
 
@@ -65,10 +66,15 @@ class NotificationBell extends Component
         $unreadCount = $user->unreadNotifications()->count();
         $this->lastUnreadCount = $unreadCount;
 
+        // The signed address the browser asks for live updates (GET /pulse).
+        // It works for 15 minutes, and every render hands out a new one.
+        // It is relative (no domain), so a proxy in front of the app can't break the signature.
+        $pulseUrl = URL::temporarySignedRoute('pulse', now()->addMinutes(15), ['user' => $user->id], absolute: false);
+
         return view('livewire.notification-bell', [
             'notifications' => $user->notifications()->limit(10)->get(),
             'unreadCount' => $unreadCount,
-            'pulseUrl' => $user->pulseUrl(),
+            'pulseUrl' => $pulseUrl,
         ]);
     }
 }

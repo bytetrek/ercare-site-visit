@@ -2,10 +2,12 @@
 
 namespace App\Livewire\Inspections;
 
+use App\Enums\UserRole;
 use App\Models\ChecklistSection;
 use App\Models\Inspection;
 use App\Models\InspectionQuestion;
 use App\Models\Issue;
+use App\Models\User;
 use App\Notifications\ReportSubmitted;
 use Flux\Flux;
 use Illuminate\Contracts\View\View;
@@ -170,8 +172,25 @@ class InspectionForm extends Component
             $this->inspection->save();
         });
 
+        // Who is told: the facility's active managers with inspect access and every
+        // active regional director. The person who submitted the report is left out.
+        $submitter = Auth::user();
+
+        $managers = $this->inspection->location->users()
+            ->where('users.role', UserRole::FacilityManager)
+            ->where('users.is_active', true)
+            ->where('users.id', '!=', $submitter->id)
+            ->wherePivot('can_inspect', true)
+            ->get();
+
+        $directors = User::where('role', UserRole::RegionalDirector)
+            ->where('is_active', true)
+            ->where('id', '!=', $submitter->id)
+            ->get();
+
+        $recipients = $managers->concat($directors);
+
         // Email and in-app notification. They are queued, so the page does not wait for them.
-        $recipients = $this->inspection->location->reportRecipients(Auth::user());
         Notification::send($recipients, new ReportSubmitted($this->inspection));
 
         if ($noAnswers->isEmpty()) {
@@ -193,7 +212,22 @@ class InspectionForm extends Component
 
         abort_unless($this->inspection->user_id === $user->id, 403);
         abort_unless($this->inspection->status === 'draft', 403);
-        abort_unless($user->canInspect($this->inspection->location), 403);
+
+        // Admins and regional directors can inspect every facility.
+        // A facility manager needs inspect access to this one.
+        $canInspect = false;
+
+        if ($user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector) {
+            $canInspect = true;
+        } else {
+            $access = $user->locations()->where('locations.id', $this->inspection->location_id)->first();
+
+            if ($access !== null) {
+                $canInspect = $access->pivot->can_inspect;
+            }
+        }
+
+        abort_unless($canInspect, 403);
     }
 
     /**

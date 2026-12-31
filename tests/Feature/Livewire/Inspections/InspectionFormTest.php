@@ -28,7 +28,7 @@ test('the evaluator can open their draft', function () {
 test('a user who lost inspect access cannot open or save their draft', function () {
     $manager = User::factory()->create();
     $location = Location::factory()->create();
-    $manager->setFacilityAccess($location, true, true);
+    $manager->locations()->attach($location, ['can_view' => true, 'can_inspect' => true]);
 
     $inspection = Inspection::factory()->create(['user_id' => $manager->id, 'location_id' => $location->id]);
     $question = InspectionQuestion::factory()->create(['inspection_id' => $inspection->id]);
@@ -36,7 +36,7 @@ test('a user who lost inspect access cannot open or save their draft', function 
     $component = Livewire::actingAs($manager)->test(InspectionForm::class, ['inspection' => $inspection]);
 
     // The admin takes the inspect access away.
-    $manager->setFacilityAccess($location, true, false);
+    $manager->locations()->updateExistingPivot($location->id, ['can_inspect' => false]);
 
     $component
         ->set("answers.{$question->id}.answer", 'yes')
@@ -219,13 +219,13 @@ test('submit tells the facility managers and the regional directors, but not the
     $admin = User::factory()->admin()->create();
 
     $manager = User::factory()->create();
-    $manager->setFacilityAccess($location, true, true);
+    $manager->locations()->attach($location, ['can_view' => true, 'can_inspect' => true]);
 
     $viewOnlyManager = User::factory()->create();
-    $viewOnlyManager->setFacilityAccess($location, true, false);
+    $viewOnlyManager->locations()->attach($location, ['can_view' => true, 'can_inspect' => false]);
 
     $inactiveManager = User::factory()->inactive()->create();
-    $inactiveManager->setFacilityAccess($location, true, true);
+    $inactiveManager->locations()->attach($location, ['can_view' => true, 'can_inspect' => true]);
 
     $inspection = Inspection::factory()->create(['user_id' => $submitter->id, 'location_id' => $location->id]);
     $question = InspectionQuestion::factory()->create(['inspection_id' => $inspection->id]);

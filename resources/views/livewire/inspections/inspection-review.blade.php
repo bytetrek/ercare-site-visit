@@ -52,6 +52,75 @@
         @endif
     </section>
 
+    {{-- The issues of this visit. Users who can inspect the facility can resolve and reopen them. --}}
+    @if ($inspection->issues->isNotEmpty())
+        <section class="overflow-hidden rounded-lg border border-ink-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">
+            <div class="border-b border-ink-100 px-4 py-3 dark:border-zinc-700">
+                <flux:heading size="lg" level="2">{{ __('Issues') }}</flux:heading>
+            </div>
+
+            <ul class="divide-y divide-ink-100 dark:divide-zinc-800">
+                @foreach ($inspection->issues as $issue)
+                    <li wire:key="issue-{{ $issue->id }}" class="px-4 py-3">
+                        <div class="flex items-start gap-3">
+                            <div class="min-w-0 flex-1 text-sm leading-5">
+                                <div class="font-semibold text-ink-900 dark:text-white">{{ $issue->description }}</div>
+
+                                @if ($issue->question->explanation !== null)
+                                    <p class="mt-1 whitespace-pre-line italic text-ink-600 dark:text-zinc-400">{{ $issue->question->explanation }}</p>
+                                @endif
+
+                                @if ($issue->status === 'resolved')
+                                    <p class="mt-1 text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+                                        {{ __('Resolved by :name on :date', ['name' => $issue->resolver->name, 'date' => $issue->resolved_at->format('M j, Y')]) }}
+                                    </p>
+                                    <p class="mt-1 whitespace-pre-line text-ink-700 dark:text-zinc-300">{{ $issue->resolution_notes }}</p>
+                                @endif
+                            </div>
+
+                            @if ($issue->status === 'resolved')
+                                <flux:badge size="sm" color="emerald">{{ __('Resolved') }}</flux:badge>
+                            @else
+                                <flux:badge size="sm" color="rose">{{ __('Open') }}</flux:badge>
+                            @endif
+                        </div>
+
+                        @if ($canInspect)
+                            <div class="mt-3 flex flex-col gap-2 rounded-lg bg-ink-50 p-3 dark:bg-zinc-800/60">
+                                <flux:radio.group
+                                    wire:model="issueStatuses.{{ $issue->id }}"
+                                    variant="segmented"
+                                    size="sm"
+                                    class="w-fit"
+                                    :aria-label="__('Status of :issue', ['issue' => $issue->description])"
+                                >
+                                    <flux:radio value="open">{{ __('Open') }}</flux:radio>
+                                    <flux:radio value="resolved">{{ __('Resolved') }}</flux:radio>
+                                </flux:radio.group>
+
+                                {{-- The notes are only asked for when Resolved is picked. --}}
+                                <div x-show="$wire.issueStatuses[{{ $issue->id }}] === 'resolved'" x-cloak>
+                                    <flux:textarea
+                                        wire:model="issueNotes.{{ $issue->id }}"
+                                        rows="2"
+                                        maxlength="2000"
+                                        :placeholder="__('Resolution notes')"
+                                        :aria-label="__('Resolution notes for :issue', ['issue' => $issue->description])"
+                                    />
+                                    <flux:error name="issueNotes.{{ $issue->id }}" />
+                                </div>
+
+                                <div>
+                                    <flux:button size="sm" variant="primary" wire:click="saveIssue({{ $issue->id }})">{{ __('Save') }}</flux:button>
+                                </div>
+                            </div>
+                        @endif
+                    </li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
+
     {{-- The answers, section by section --}}
     @foreach ($sections as $section)
         <section wire:key="section-{{ $section['id'] }}" class="overflow-hidden rounded-lg border border-ink-200 bg-white dark:border-zinc-700 dark:bg-zinc-900">

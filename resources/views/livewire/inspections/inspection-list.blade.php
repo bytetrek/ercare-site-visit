@@ -90,6 +90,7 @@
                         <flux:table.column>{{ __('Status') }}</flux:table.column>
                         <flux:table.column>{{ __('Issues') }}</flux:table.column>
                         <flux:table.column>{{ __('Submitted') }}</flux:table.column>
+                        <flux:table.column></flux:table.column>
                     </flux:table.columns>
 
                     <flux:table.rows>
@@ -131,6 +132,18 @@
                                 </flux:table.cell>
 
                                 <flux:table.cell class="tabular-nums text-ink-500 dark:text-zinc-400">{{ $inspection->submitted_at->format('M j, g:i A') }}</flux:table.cell>
+
+                                <flux:table.cell align="end">
+                                    <flux:button
+                                        size="xs"
+                                        icon:trailing="arrow-right"
+                                        :href="route('inspections.show', $inspection)"
+                                        wire:navigate.hover
+                                        x-on:click.stop
+                                    >
+                                        {{ __('Open') }}
+                                    </flux:button>
+                                </flux:table.cell>
                             </flux:table.row>
                         @endforeach
                     </flux:table.rows>

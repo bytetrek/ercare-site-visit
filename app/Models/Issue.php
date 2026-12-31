@@ -79,4 +79,14 @@ class Issue extends Model
     {
         return $this->belongsTo(Location::class);
     }
+
+    /**
+     * The user who resolved the issue. Null while the issue is open.
+     *
+     * @return BelongsTo<User, $this>
+     */
+    public function resolver(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'resolved_by');
+    }
 }

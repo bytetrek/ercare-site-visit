@@ -69,7 +69,7 @@ test('a user without inspect access cannot begin an inspection', function () {
     $location = Location::factory()->create();
 
     // View access only is not enough.
-    $manager->setFacilityAccess($location, true, false);
+    $manager->locations()->attach($location, ['can_view' => true, 'can_inspect' => false]);
 
     Livewire::actingAs($manager)
         ->test(StartInspection::class)
@@ -121,4 +121,38 @@ test("starting a draft does not change the facility's version", function () {
 
     expect(Inspection::count())->toBe(1);
     expect($location->refresh()->updated_at->equalTo($versionBefore))->toBeTrue();
+});
+
+test('admins and regional directors can choose every active facility', function (string $role) {
+    $user = User::factory()->{$role}()->create();
+    Location::factory()->create(['name' => 'Killeen']);
+    Location::factory()->create(['name' => 'Frisco']);
+    Location::factory()->inactive()->create(['name' => 'Preston']);
+
+    Livewire::actingAs($user)
+        ->test(StartInspection::class)
+        ->assertViewHas('facilities', function ($facilities) {
+            return $facilities->pluck('name')->all() === ['Frisco', 'Killeen'];
+        });
+})->with([
+    'admin' => 'admin',
+    'regional director' => 'regionalDirector',
+]);
+
+test('a facility manager can only choose active facilities they can inspect', function () {
+    $manager = User::factory()->create();
+    $inspectLocation = Location::factory()->create(['name' => 'Killeen']);
+    $viewOnlyLocation = Location::factory()->create(['name' => 'Frisco']);
+    $inactiveLocation = Location::factory()->inactive()->create(['name' => 'Preston']);
+    Location::factory()->create(['name' => 'College Station']);
+
+    $manager->locations()->attach($inspectLocation, ['can_view' => true, 'can_inspect' => true]);
+    $manager->locations()->attach($viewOnlyLocation, ['can_view' => true, 'can_inspect' => false]);
+    $manager->locations()->attach($inactiveLocation, ['can_view' => true, 'can_inspect' => true]);
+
+    Livewire::actingAs($manager)
+        ->test(StartInspection::class)
+        ->assertViewHas('facilities', function ($facilities) {
+            return $facilities->pluck('name')->all() === ['Killeen'];
+        });
 });

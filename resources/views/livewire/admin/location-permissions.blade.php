@@ -66,7 +66,7 @@
                         <flux:table.row :key="'manager-'.$manager->id">
                             <flux:table.cell sticky class="bg-white dark:bg-zinc-900">
                                 <div class="flex items-center gap-2.5">
-                                    <flux:avatar circle size="xs" :name="$manager->name" :initials="$manager->initials()" color="auto" :color:seed="$manager->id" />
+                                    <flux:avatar circle size="xs" :name="$manager->name" color="auto" :color:seed="$manager->id" />
                                     <div class="min-w-0">
                                         <div class="truncate font-semibold text-ink-900 dark:text-white">{{ $manager->name }}</div>
                                         <div class="truncate text-xs text-ink-500 dark:text-zinc-400">{{ $manager->email }}</div>
@@ -75,22 +75,17 @@
                             </flux:table.cell>
 
                             @foreach ($locations as $location)
-                                @php
-                                    $canView = $manager->canView($location);
-                                    $canInspect = $manager->canInspect($location);
-                                @endphp
-
                                 <flux:table.cell align="center" wire:key="cell-{{ $manager->id }}-{{ $location->id }}">
                                     <flux:button.group class="w-fit">
-                                        @if ($canInspect)
+                                        @if ($access[$manager->id][$location->id]['canInspect'])
                                             <flux:button size="xs" variant="primary" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
-                                        @elseif ($canView)
+                                        @elseif ($access[$manager->id][$location->id]['canView'])
                                             <flux:button size="xs" variant="filled" color="sky" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
                                         @else
                                             <flux:button size="xs" wire:click="toggleView({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('View :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('View') }}</flux:button>
                                         @endif
 
-                                        @if ($canInspect)
+                                        @if ($access[$manager->id][$location->id]['canInspect'])
                                             <flux:button size="xs" variant="primary" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="true" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>
                                         @else
                                             <flux:button size="xs" wire:click="toggleInspect({{ $manager->id }}, {{ $location->id }})" aria-pressed="false" :aria-label="__('Inspect :facility for :name', ['facility' => $location->name, 'name' => $manager->name])">{{ __('Inspect') }}</flux:button>

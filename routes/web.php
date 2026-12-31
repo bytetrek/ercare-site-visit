@@ -44,7 +44,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 
 // Live updates: every signed-in page asks this every 10 seconds whether anything changed.
 // It runs without the session, cookies and CSRF check, so asking never keeps a session alive.
-// The signed URL says who is asking (User::pulseUrl()).
+// The signed URL says who is asking (NotificationBell makes it).
 Route::get('pulse', PulseController::class)
     ->withoutMiddleware([
         EncryptCookies::class,

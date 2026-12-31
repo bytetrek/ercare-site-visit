@@ -27,20 +27,28 @@ class LocationPermissions extends Component
         $manager = User::where('role', UserRole::FacilityManager)->findOrFail($userId);
         $location = Location::findOrFail($locationId);
 
-        $canView = ! $manager->canView($location);
-        $canInspect = $manager->canInspect($location);
+        // What the manager can do at this facility now.
+        $canView = false;
+        $canInspect = false;
+
+        $access = $manager->locations()->where('locations.id', $location->id)->first();
+
+        if ($access !== null) {
+            $canView = $access->pivot->can_view;
+            $canInspect = $access->pivot->can_inspect;
+        }
+
+        $canView = ! $canView;
 
         if (! $canView) {
             $canInspect = false;
         }
 
-        $manager->setFacilityAccess($location, $canView, $canInspect);
-
-        $this->confirmChange($manager, $location);
+        $this->saveAccess($manager, $location, $canView, $canInspect);
     }
 
     /**
-     * Click on "Inspect". Turning inspect on also turns view on (setFacilityAccess does that).
+     * Click on "Inspect". Turning inspect on also turns view on.
      */
     public function toggleInspect(int $userId, int $locationId): void
     {
@@ -49,22 +57,48 @@ class LocationPermissions extends Component
         $manager = User::where('role', UserRole::FacilityManager)->findOrFail($userId);
         $location = Location::findOrFail($locationId);
 
-        $canView = $manager->canView($location);
-        $canInspect = ! $manager->canInspect($location);
+        // What the manager can do at this facility now.
+        $canView = false;
+        $canInspect = false;
 
-        $manager->setFacilityAccess($location, $canView, $canInspect);
+        $access = $manager->locations()->where('locations.id', $location->id)->first();
 
-        $this->confirmChange($manager, $location);
+        if ($access !== null) {
+            $canView = $access->pivot->can_view;
+            $canInspect = $access->pivot->can_inspect;
+        }
+
+        $canInspect = ! $canInspect;
+
+        if ($canInspect) {
+            $canView = true;
+        }
+
+        $this->saveAccess($manager, $location, $canView, $canInspect);
     }
 
     /**
-     * Show a toast like "Maria Gonzalez can inspect Frisco."
+     * Save what the manager can do at the facility, then show a toast
+     * like "Maria Gonzalez can inspect Frisco."
+     *
+     * With no view access the access row is removed.
      */
-    protected function confirmChange(User $manager, Location $location): void
+    private function saveAccess(User $manager, Location $location, bool $canView, bool $canInspect): void
     {
-        if ($manager->canInspect($location)) {
+        if ($canView) {
+            $manager->locations()->syncWithoutDetaching([
+                $location->id => [
+                    'can_view' => $canView,
+                    'can_inspect' => $canInspect,
+                ],
+            ]);
+        } else {
+            $manager->locations()->detach($location->id);
+        }
+
+        if ($canInspect) {
             $text = __(':name can inspect :facility.', ['name' => $manager->name, 'facility' => $location->name]);
-        } elseif ($manager->canView($location)) {
+        } elseif ($canView) {
             $text = __(':name can view :facility.', ['name' => $manager->name, 'facility' => $location->name]);
         } else {
             $text = __(':name has no access to :facility.', ['name' => $manager->name, 'facility' => $location->name]);
@@ -97,10 +131,33 @@ class LocationPermissions extends Component
             ->orderBy('name')
             ->get();
 
+        // The matrix: what each manager can do at each facility.
+        // Everything starts as "no access", then the saved access rows are filled in.
+        $access = [];
+
+        foreach ($managers as $manager) {
+            foreach ($locations as $location) {
+                $access[$manager->id][$location->id] = ['canView' => false, 'canInspect' => false];
+            }
+
+            foreach ($manager->locations as $location) {
+                // An inactive facility has no column on this page.
+                if (! $location->is_active) {
+                    continue;
+                }
+
+                $access[$manager->id][$location->id] = [
+                    'canView' => $location->pivot->can_view,
+                    'canInspect' => $location->pivot->can_inspect,
+                ];
+            }
+        }
+
         return view('livewire.admin.location-permissions', [
             'locations' => $locations,
             'seeAllUsers' => $seeAllUsers,
             'managers' => $managers,
+            'access' => $access,
         ]);
     }
 }

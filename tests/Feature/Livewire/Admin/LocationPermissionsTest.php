@@ -46,8 +46,13 @@ test('ticking view gives view-only access', function () {
         ->test(LocationPermissions::class)
         ->call('toggleView', $manager->id, $location->id);
 
-    expect($manager->canView($location))->toBeTrue();
-    expect($manager->canInspect($location))->toBeFalse();
+    $this->assertDatabaseHas('location_user', [
+        'user_id' => $manager->id,
+        'location_id' => $location->id,
+        'can_view' => true,
+        'can_inspect' => false,
+    ]);
+    $this->assertDatabaseCount('location_user', 1);
 });
 
 test('ticking inspect also ticks view', function () {
@@ -59,8 +64,13 @@ test('ticking inspect also ticks view', function () {
         ->test(LocationPermissions::class)
         ->call('toggleInspect', $manager->id, $location->id);
 
-    expect($manager->canView($location))->toBeTrue();
-    expect($manager->canInspect($location))->toBeTrue();
+    $this->assertDatabaseHas('location_user', [
+        'user_id' => $manager->id,
+        'location_id' => $location->id,
+        'can_view' => true,
+        'can_inspect' => true,
+    ]);
+    $this->assertDatabaseCount('location_user', 1);
 });
 
 test('unticking view also unticks inspect', function () {
@@ -73,8 +83,8 @@ test('unticking view also unticks inspect', function () {
         ->test(LocationPermissions::class)
         ->call('toggleView', $manager->id, $location->id);
 
-    expect($manager->canView($location))->toBeFalse();
-    expect($manager->canInspect($location))->toBeFalse();
+    // With no access left, the access row is removed.
+    $this->assertDatabaseCount('location_user', 0);
 });
 
 test('unticking inspect keeps view', function () {
@@ -87,8 +97,13 @@ test('unticking inspect keeps view', function () {
         ->test(LocationPermissions::class)
         ->call('toggleInspect', $manager->id, $location->id);
 
-    expect($manager->canView($location))->toBeTrue();
-    expect($manager->canInspect($location))->toBeFalse();
+    $this->assertDatabaseHas('location_user', [
+        'user_id' => $manager->id,
+        'location_id' => $location->id,
+        'can_view' => true,
+        'can_inspect' => false,
+    ]);
+    $this->assertDatabaseCount('location_user', 1);
 });
 
 test('access rows cannot be set for admins or regional directors', function (string $factoryState) {

@@ -2,6 +2,7 @@
 
 namespace App\Livewire\Inspections;
 
+use App\Enums\UserRole;
 use App\Models\ChecklistQuestion;
 use App\Models\Inspection;
 use App\Models\InspectionQuestion;
@@ -45,7 +46,22 @@ class StartInspection extends Component
         $location = Location::findOrFail($this->locationId);
 
         abort_unless($location->is_active, 403);
-        abort_unless($user->canInspect($location), 403);
+
+        // Admins and regional directors can inspect every facility.
+        // A facility manager needs inspect access to this one.
+        $canInspect = false;
+
+        if ($user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector) {
+            $canInspect = true;
+        } else {
+            $access = $user->locations()->where('locations.id', $location->id)->first();
+
+            if ($access !== null) {
+                $canInspect = $access->pivot->can_inspect;
+            }
+        }
+
+        abort_unless($canInspect, 403);
 
         $draft = Inspection::where('user_id', $user->id)
             ->where('location_id', $location->id)
@@ -140,8 +156,18 @@ class StartInspection extends Component
             ->latest()
             ->get();
 
+        // The facilities to choose from: only active ones the user can inspect.
+        if ($user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector) {
+            $facilities = Location::where('is_active', true)->orderBy('name')->get();
+        } else {
+            $facilities = $user->locations()
+                ->where('locations.is_active', true)
+                ->wherePivot('can_inspect', true)
+                ->get();
+        }
+
         return view('livewire.inspections.start-inspection', [
-            'facilities' => $user->inspectableFacilities(),
+            'facilities' => $facilities,
             'drafts' => $drafts,
         ]);
     }

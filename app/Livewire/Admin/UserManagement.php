@@ -188,26 +188,6 @@ class UserManagement extends Component
     }
 
     /**
-     * The text for the "Facilities" column, e.g. "Frisco, Killeen (view)".
-     *
-     * Returns an empty string when a facility manager has no facilities yet.
-     */
-    public function facilitySummary(User $user): string
-    {
-        $names = [];
-
-        foreach ($user->visibleFacilities() as $location) {
-            if ($user->canInspect($location)) {
-                $names[] = $location->name;
-            } else {
-                $names[] = $location->name.' '.__('(view)');
-            }
-        }
-
-        return implode(', ', $names);
-    }
-
-    /**
      * The skeleton shown while the page loads its data.
      */
     public function placeholder(): View
@@ -233,8 +213,36 @@ class UserManagement extends Component
             }
         }
 
+        // The "Facilities" column of each user, keyed by user id.
+        // Admins and regional directors see every facility. A facility manager
+        // gets the names of their facilities, e.g. "Frisco, Killeen (view)".
+        $seesAllFacilities = [];
+        $facilitySummaries = [];
+
+        foreach ($allUsers as $user) {
+            $seesAllFacilities[$user->id] = $user->role === UserRole::Admin || $user->role === UserRole::RegionalDirector;
+
+            $names = [];
+
+            foreach ($user->locations as $location) {
+                if (! $location->pivot->can_view) {
+                    continue;
+                }
+
+                if ($location->pivot->can_inspect) {
+                    $names[] = $location->name;
+                } else {
+                    $names[] = $location->name.' '.__('(view)');
+                }
+            }
+
+            $facilitySummaries[$user->id] = implode(', ', $names);
+        }
+
         return view('livewire.admin.user-management', [
             'users' => $sortedUsers,
+            'seesAllFacilities' => $seesAllFacilities,
+            'facilitySummaries' => $facilitySummaries,
             'roles' => UserRole::cases(),
         ]);
     }
